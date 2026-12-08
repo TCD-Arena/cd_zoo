@@ -1,0 +1,6 @@
+name: foundcause
+n_runs: 10            # permutation-averaged passes (official default)
+max_samples: 5000     # row cap per pass (official default)
+temperature: 1.0
+device: auto          # cuda if available, else cpu
+cache_dir: cd_zoo/methods/foundcause_weights   # checkpoint.pt (556 MB) fetched from the GitHub release on first use

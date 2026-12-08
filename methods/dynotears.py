@@ -1,4 +1,4 @@
-from causalnex.structure.dynotears import from_pandas_dynamic
+from methods.causalnex_structure import from_pandas_dynamic  # vendored causalnex 0.12.1
 import numpy as np
 import pandas as pd
 
@@ -22,7 +22,7 @@ def run_dynotears(data_sample, cfg):
         return pred[:,:,1:], pred[:,:,0]
     except Exception as e:
         print(e)
-        pred = np.zeros((len(data_sample.columns),len(data_sample.columns),cfg.max_lag))
+        pred = np.zeros((len(data_sample.columns),len(data_sample.columns),cfg.max_lag+1))  # lag 0 + max_lag lags
         return pred[:,:,1:], pred[:,:,0]
 
 

@@ -1,5 +1,5 @@
 name: unrolled
-base: avici          # any i.i.d. method: avici, arrow, cdfm, tabcausal, lingam, ica_lingam, pc, ges, dagma
+base: avici          # any i.i.d. method: avici, arrow, cdfm, tabcausal, foundcause, causcale, lingam, ica_lingam, pc, ges, dagma, notears
 max_lag: 3
 standardize: True    # z-score every unrolled column
 instantaneous: True  # also return the lag-0 (instantaneous) channel

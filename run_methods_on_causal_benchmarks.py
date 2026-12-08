@@ -17,7 +17,7 @@ Ground-truth orientation
 gives AUROC 1.0 with the transpose, ~0.44 without.)
 
 cd_zoo includes both **time-series** methods (VAR, PCMCI+, DYNOTEARS, VarLiNGAM,
-``lcm``, ``sdci``, …) and **i.i.d.** methods (``lingam``, ``pc``, ``ges``, ``ica_lingam``, ``dagma``, ``avici``, ``cdfm``, ``arrow``, ``tabcausal``).
+``lcm``, ``sdci``, …) and **i.i.d.** methods (``lingam``, ``pc``, ``ges``, ``ica_lingam``, ``dagma``, ``notears``, ``avici``, ``cdfm``, ``arrow``, ``tabcausal``, ``foundcause``, ``causcale``).
 Pointing a *time-series* method at an i.i.d. benchmark is not meaningful;
 conversely, the i.i.d. methods are the right choice for i.i.d. benchmarks
 (``domain == "iid"``).
@@ -71,11 +71,11 @@ def main(cfg: DictConfig):
     if any(ds.domain != "timeseries" for ds in usable):
         # i.i.d. methods (lingam/pc/avici) are meaningful on i.i.d. data;
         # time-series methods (var/pcmci+/dynotears/...) are not.
-        iids = sorted({cfg.method.name} & {"lingam", "pc", "ges", "ica_lingam", "dagma", "avici", "cdfm", "arrow", "tabcausal"})
+        iids = sorted({cfg.method.name} & {"lingam", "pc", "ges", "ica_lingam", "dagma", "notears", "avici", "cdfm", "arrow", "tabcausal", "foundcause", "causcale"})
         if not iids:
             print("WARNING: some datasets are not time-series and the selected "
                   "method is a time-series method — results on i.i.d. data are "
-                  "not meaningful. Use an i.i.d. method (lingam/pc/ges/ica_lingam/dagma/avici/cdfm/arrow/tabcausal) for "
+                  "not meaningful. Use an i.i.d. method (lingam/pc/ges/ica_lingam/dagma/notears/avici/cdfm/arrow/tabcausal/foundcause/causcale) for "
                   "i.i.d. benchmarks.")
 
     # cd_zoo's benchmarking() stacks predictions, so each batch needs a constant

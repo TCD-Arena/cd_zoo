@@ -1,0 +1,6 @@
+name: causcale
+checkpoint: synthetic       # synthetic (10-500 nodes, linear + NN SCMs) | sergio (gene expression)
+sample_size: 1000           # rows are thinned with step N // sample_size (official inference script)
+feature_sample_size: 500    # rows for the precision-matrix graph prior (official default)
+device: auto                # cuda if available, else cpu
+cache_dir: cd_zoo/methods/causcale_weights   # pinned repo clone + HF checkpoint, fetched on first use

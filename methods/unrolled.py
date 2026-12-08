@@ -25,8 +25,8 @@ and the lagged copies of a variable are strongly dependent columns.
 Config (``config/method/unrolled.yaml``)
 ----------------------------------------
 ``base``            name of the wrapped i.i.d. method (``avici``, ``arrow``,
-                    ``cdfm``, ``tabcausal``, ``lingam``, ``ica_lingam``, ``pc``,
-                    ``ges``, ``dagma``).
+                    ``cdfm``, ``tabcausal``, ``foundcause``, ``causcale``, ``lingam``, ``ica_lingam``, ``pc``,
+                    ``ges``, ``dagma``, ``notears``).
 ``max_lag``         number of lags ``L`` to unroll.
 ``standardize``     z-score every unrolled column before calling the base.
 ``instantaneous``   return the instantaneous channel (else ``None``).

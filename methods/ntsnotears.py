@@ -7,9 +7,6 @@ from methods.ntsnotears_tools import set_random_seed, NTS_NOTEARS, train_NTS_NOT
 """Adapted from https://github.com/xiangyu-sun-789/NTS-NOTEARS/tree/main/notears"""
 
 
-import os
-os.environ['CUDA_VISIBLE_DEVICES'] = '-1'
-
 def reshape_adj(mat, N, max_lag):
     # mat is of the form:
     # ['X1(t-3)', 'X2(t-3)', 'X3(t-3)', 'X4(t-3)', 'X1(t-2)', 'X2(t-2)', 'X3(t-2)', 'X4(t-2)', 
@@ -56,7 +53,9 @@ def run_ntsnotears(data_sample, cfg):
         #Transformed to warning from assert of original.
         if (normalized_X.std(axis=0).round(decimals=3) == 1).all():  # make sure all the variances are (very close to) 1
             print("Warning: Normalized features have zero variance.")
-        device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        # CPU only (as upstream). Do not set CUDA_VISIBLE_DEVICES here: that would
+        # hide the GPU from every other method run in the same process.
+        device = torch.device('cpu')
 
         # eliminates edges smaller than the threshhold
         # we take all edges and then later use the best threshold to not underestimate method performance

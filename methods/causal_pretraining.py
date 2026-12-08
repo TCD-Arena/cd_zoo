@@ -11,34 +11,38 @@ import pandas as pd
 
 # Super stripped down version of the CP repo.
 
-def run_causal_pretraining(X,cfg):
-    
+_MODEL_CACHE = {}
 
-    
-    # Wrapper to catch this case as it isnt possible as of right now.
-    if X.shape[0] > 5: 
-        print("RETURN NULL MODEL as we have more than 5 variables")
-        return np.zeros((X.shape[0],X.shape[0],3)), None
-        
+
+def _get_model(cfg, device):
+    key = (cfg.weight_path, cfg.architecture, device)
+    if key not in _MODEL_CACHE:
+        model = Architecture_PL.load_from_checkpoint(
+            cfg.weight_path + cfg.architecture + ".ckpt", weights_only=False)  # own checkpoint
+        _MODEL_CACHE[key] = model.model.eval().to(device)
+    return _MODEL_CACHE[key]
+
+
+def run_causal_pretraining(X,cfg):
+    # cd_zoo convention: ndarray is (vars, time), DataFrame is (time, vars).
+    # Normalise to a (time, vars) DataFrame *before* any shape check.
     if isinstance(X, np.ndarray):
         X = pd.DataFrame(X.T)
-    elif isinstance(X, pd.DataFrame):
-        X = X.T
-        
-    # Trained  with normalization
-    X = (X- X.min()) / (X.max() - X.min())
-    X = X.values
-    
+    n_vars = X.shape[1]
 
-    # some loading schemes
-    model = Architecture_PL.load_from_checkpoint(cfg.weight_path + cfg.architecture + ".ckpt", weights_only=False)
-    
-    M = model.model
-    M = M.eval()
-    M = M.to("cuda")
-    
-    
-    sample_prep = pad(torch.Tensor(X).unsqueeze(0).to("cuda"))
+    # Wrapper to catch this case as it isnt possible as of right now.
+    if n_vars > 5:
+        print("RETURN NULL MODEL as we have more than 5 variables")
+        return np.zeros((n_vars, n_vars, 3)), None
+
+    # Trained with min-max normalization per variable
+    X = (X - X.min()) / (X.max() - X.min())
+    X = X.values
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    M = _get_model(cfg, device)
+
+    sample_prep = pad(torch.Tensor(X).unsqueeze(0).to(device))
     #Has to be provided.
     corr = lagged_batch_corr(sample_prep, 3)
     # sometimes there is a constant ts which results in nan corr. replace this with 0
@@ -87,8 +91,11 @@ def pad(sample_prep):
     Cp weights are for 5 variables.
     """
     if sample_prep.shape[2] != 5:
+        # seeded noise columns on the input's device (deterministic predictions)
+        gen = torch.Generator().manual_seed(0)
+        noise = torch.normal(0, 0.1, (len(sample_prep[0]), 5 - sample_prep.shape[2]), generator=gen)
         sample_prep = torch.concat(
-            [sample_prep[0, :, :], torch.normal(0, 0.1, (len(sample_prep[0]), 5-sample_prep.shape[2]))], axis=1
+            [sample_prep[0, :, :], noise.to(sample_prep.device)], axis=1
         )
         sample_prep = sample_prep.unsqueeze(0)
     else:

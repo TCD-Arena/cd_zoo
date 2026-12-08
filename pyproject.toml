@@ -1,0 +1,71 @@
+[project]
+name = "cd-zoo"
+version = "0.1.0"
+description = "Causal discovery methods (time series and i.i.d.) behind one interface, for TCD-Arena and causal-benchmarks."
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    # core / tooling
+    "numpy>=1.24,<2",            # AVICI, LCM and TabCausal require numpy<2
+    "pandas>=2.0,<3",           # pandas 3 (copy-on-write, string dtype) untested with the wrappers
+    "scipy>=1.10,<=1.13.1",      # lingam caps scipy
+    "scikit-learn>=1.6",
+    "statsmodels>=0.14",         # var
+    "networkx>=3.0",
+    "matplotlib",
+    "hydra-core>=1.3",
+    "omegaconf>=2.3",
+    "pyyaml",
+    "tqdm",
+    "joblib",
+    "setuptools<81",             # tigramite svar tools and pytorch-lightning 2.0.8 (lcm) import pkg_resources
+    # classical time-series methods
+    "tigramite==5.2.10.1",       # pcmci, pcmciplus, lpcmci, svarfci, svarrfci
+    "lingam>=1.12",              # varlingam, lingam, ica_lingam, varma_lingam
+    "stopit",                    # svarfci / svarrfci timeouts
+    "causationentropy>=1.1",     # ocse
+    # classical i.i.d. methods (notears / dynotears are vendored from causalnex)
+    "causal-learn>=0.1.3.8",     # pc, ges
+    "dagma>=1.1",
+    # deep / amortized methods
+    "torch>=2.1",
+    "lightning>=2.0",            # cp
+    "torchmetrics",              # cp
+    "gdown",                     # lcm and sdci checkpoint downloads
+    "huggingface-hub>=0.23",     # cdfm, arrow, tabcausal, causcale checkpoints
+    "safetensors",
+    "lcm-pytorch",               # lcm
+    "cdfm-base",                 # cdfm
+    "arrowfm",                   # arrow
+    "tabcausal",                 # tabcausal
+]
+
+[project.optional-dependencies]
+# AVICI (JAX). Its training-only dependencies (tensorflow, tensorflow-datasets,
+# jupyter, the pyarrow==10.0.1 pin) are removed via override-dependencies below.
+avici = [
+    "avici>=1.0.7",
+    "jax>=0.4.30,<0.6",          # dm-haiku uses jax.sharding.PositionalSharding (removed in later jax)
+    "jaxlib>=0.4.30,<0.6",
+]
+# The causal-benchmarks package (private repo); expected next to cd_zoo, i.e.
+# ../causal_benchmarks. Needed for run_methods_on_causal_benchmarks.py.
+benchmarks = ["causal-benchmarks"]
+
+[dependency-groups]
+dev = ["pytest>=7"]
+
+[tool.uv]
+package = false
+override-dependencies = [
+    "tensorflow ; sys_platform == 'never'",
+    "tensorflow-datasets ; sys_platform == 'never'",
+    "jupyter ; sys_platform == 'never'",
+    "pyarrow>=11,<12",           # avici imports pyarrow.plasma (removed in 12); newer pyarrow also needs numpy>=2
+]
+
+[tool.uv.sources]
+lcm-pytorch = { git = "https://github.com/kougioulis/LCM", rev = "3b350f80b1a8" }
+arrowfm = { git = "https://github.com/ryan-thompson/arrowfm", rev = "3f9a22ce667a" }
+tabcausal = { git = "https://github.com/LAMDA-Tabular/TabCausal", rev = "70d009c7fc10" }
+causal-benchmarks = { path = "../causal_benchmarks", editable = true }

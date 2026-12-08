@@ -1,0 +1,244 @@
+method,scenario,check,value,threshold,status,note
+var,all,contract,,,PASS,
+var,signal,nonzero,0 all-zero,0.0,PASS,
+var,ts_lagged,summary,1.0,0.85,PASS,
+var,ts_lagged,orientation,0.338,0.1,PASS,transposed AUROC 0.662
+var,ts_lagged,lag,1.0,0.85,PASS,
+var,ts_lagged,lag_argmax,1.0,0.7,PASS,
+var,ts_inst,instant,None,None,PASS,no instantaneous channel expected
+var,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (0.456)
+var,ts_lagged,determinism,,,PASS,
+direct_crosscorr,all,contract,,,PASS,
+direct_crosscorr,signal,nonzero,0 all-zero,0.0,PASS,
+direct_crosscorr,ts_lagged,summary,0.996,0.8,PASS,
+direct_crosscorr,ts_lagged,orientation,0.324,0.1,PASS,transposed AUROC 0.671
+direct_crosscorr,ts_lagged,lag,0.998,0.75,PASS,
+direct_crosscorr,ts_lagged,lag_argmax,1.0,0.5,PASS,
+direct_crosscorr,ts_inst,instant,None,None,PASS,no instantaneous channel expected
+direct_crosscorr,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (0.479)
+direct_crosscorr,ts_lagged,determinism,,,PASS,
+lcm,all,contract,,,PASS,
+lcm,signal,nonzero,0 all-zero,0.0,PASS,
+lcm,ts_lagged,summary,0.556,0.85,INFO,"[expected, was FAIL] "
+lcm,ts_lagged,orientation,-0.062,0.1,INFO,"[expected, was FAIL] transposed AUROC 0.618"
+lcm,ts_lagged,lag,0.498,0.85,INFO,"[expected, was FAIL] "
+lcm,ts_lagged,lag_argmax,0.4,0.7,INFO,"[expected, was FAIL] "
+lcm,ts_inst,instant,None,None,PASS,no instantaneous channel expected
+lcm,ts_null,null,0.4,0.1,INFO,"[expected, was FAIL] share >= median true-edge score (0.226)"
+lcm,ts_lagged,determinism,,,PASS,
+lcm,official_example,reference,1.0,0.95,PASS,authors' own example; guards the wrapper
+sdci,all,contract,,,PASS,
+sdci,signal,nonzero,0 all-zero,0.0,PASS,
+sdci,ts_lagged,summary,0.36,0.85,INFO,"[expected, was FAIL] "
+sdci,ts_lagged,orientation,-0.142,0.1,INFO,"[expected, was FAIL] transposed AUROC 0.502"
+sdci,ts_inst,instant,None,None,PASS,no instantaneous channel expected
+sdci,ts_null,null,0.55,0.1,INFO,"[expected, was FAIL] share >= median true-edge score (1)"
+sdci,ts_lagged,determinism,,,PASS,
+lingam,all,contract,,,PASS,
+lingam,signal,nonzero,0 all-zero,0.0,PASS,
+lingam,iid_ng,summary,1.0,0.85,PASS,
+lingam,iid_ng,orientation,0.652,0.1,PASS,transposed AUROC 0.348
+lingam,iid_gauss,skeleton,0.804,0.75,PASS,
+lingam,iid_ng[uniform],orientation_alt,0.652,,INFO,orientation margin under uniform noise (negative = reversed)
+lingam,iid_gauss,expected,0.047,,INFO,orientation margin under Gaussian noise; expected near 0 (not identifiable)
+lingam,iid_null,null,0.0,0.1,PASS,share >= median true-edge score (0.945)
+lingam,iid_ng,determinism,,,PASS,
+pc,all,contract,,,PASS,
+pc,signal,nonzero,0 all-zero,0.0,PASS,
+pc,iid_ng,summary,0.876,0.85,PASS,
+pc,iid_ng,orientation,0.271,0.1,PASS,transposed AUROC 0.605
+pc,iid_gauss,skeleton,0.929,0.85,PASS,
+pc,iid_ng[uniform],orientation_alt,0.271,,INFO,orientation margin under uniform noise (negative = reversed)
+pc,iid_null,null,0.044,0.1,PASS,share >= median true-edge score (0.5)
+pc,iid_ng,determinism,,,PASS,
+ges,all,contract,,,PASS,
+ges,signal,nonzero,0 all-zero,0.0,PASS,
+ges,iid_ng,summary,0.97,0.85,PASS,
+ges,iid_ng,orientation,0.443,0.1,PASS,transposed AUROC 0.527
+ges,iid_gauss,skeleton,1.0,0.85,PASS,
+ges,iid_ng[uniform],orientation_alt,0.443,,INFO,orientation margin under uniform noise (negative = reversed)
+ges,iid_null,null,0.0,0.1,PASS,share >= median true-edge score (1)
+ges,iid_ng,determinism,,,PASS,
+notears,all,contract,,,PASS,
+notears,signal,nonzero,0 all-zero,0.0,PASS,
+notears,iid_ng,summary,0.975,0.85,PASS,
+notears,iid_ng,orientation,0.373,0.1,PASS,transposed AUROC 0.602
+notears,iid_gauss,skeleton,1.0,0.85,PASS,
+notears,iid_ng[uniform],orientation_alt,0.422,,INFO,orientation margin under uniform noise (negative = reversed)
+notears,iid_null,null,0.0,0.1,PASS,share >= median true-edge score (0.773)
+notears,iid_ng,determinism,,,PASS,
+dagma,all,contract,,,PASS,
+dagma,signal,nonzero,0 all-zero,0.0,PASS,
+dagma,iid_ng,summary,0.959,0.85,PASS,
+dagma,iid_ng,orientation,0.737,0.1,PASS,transposed AUROC 0.222
+dagma,iid_gauss,skeleton,1.0,0.85,PASS,
+dagma,iid_ng[uniform],orientation_alt,0.785,,INFO,orientation margin under uniform noise (negative = reversed)
+dagma,iid_null,null,0.0,0.1,PASS,share >= median true-edge score (0.906)
+dagma,iid_ng,determinism,,,PASS,
+avici,all,contract,,,PASS,
+avici,signal,nonzero,0 all-zero,0.0,PASS,
+avici,iid_ng,summary,1.0,0.85,PASS,
+avici,iid_ng,orientation,0.847,0.1,PASS,transposed AUROC 0.153
+avici,iid_gauss,skeleton,0.97,0.85,PASS,
+avici,iid_ng[uniform],orientation_alt,-0.135,,INFO,orientation margin under uniform noise (negative = reversed)
+avici,iid_null,null,0.0,0.1,PASS,share >= median true-edge score (0.988)
+avici,iid_ng,determinism,,,PASS,
+cdfm,all,contract,,,PASS,
+cdfm,signal,nonzero,0 all-zero,0.0,PASS,
+cdfm,iid_ng,summary,0.946,0.85,PASS,
+cdfm,iid_ng,orientation,0.663,0.1,PASS,transposed AUROC 0.284
+cdfm,iid_gauss,skeleton,0.935,0.85,PASS,
+cdfm,iid_ng[uniform],orientation_alt,0.501,,INFO,orientation margin under uniform noise (negative = reversed)
+cdfm,iid_null,null,0.0,0.1,PASS,share >= median true-edge score (0.92)
+cdfm,iid_ng,determinism,,,PASS,
+arrow,all,contract,,,PASS,
+arrow,signal,nonzero,0 all-zero,0.0,PASS,
+arrow,iid_ng,summary,1.0,0.85,PASS,
+arrow,iid_ng,orientation,0.752,0.1,PASS,transposed AUROC 0.248
+arrow,iid_gauss,skeleton,0.952,0.85,PASS,
+arrow,iid_ng[laplace],orientation_alt,-0.273,,INFO,orientation margin under laplace noise (negative = reversed)
+arrow,iid_null,null,0.0,0.1,PASS,share >= median true-edge score (0.997)
+arrow,iid_ng,determinism,,,PASS,
+tabcausal,all,contract,,,PASS,
+tabcausal,signal,nonzero,0 all-zero,0.0,PASS,
+tabcausal,iid_ng,summary,1.0,0.85,PASS,
+tabcausal,iid_ng,orientation,0.704,0.1,PASS,transposed AUROC 0.296
+tabcausal,iid_gauss,skeleton,0.935,0.85,PASS,
+tabcausal,iid_ng[uniform],orientation_alt,0.679,,INFO,orientation margin under uniform noise (negative = reversed)
+tabcausal,iid_null,null,0.0,0.1,PASS,share >= median true-edge score (1)
+tabcausal,iid_ng,determinism,,,PASS,
+foundcause,all,contract,,,PASS,
+foundcause,signal,nonzero,0 all-zero,0.0,PASS,
+foundcause,iid_ng,summary,0.913,0.85,PASS,
+foundcause,iid_ng,orientation,0.265,0.1,PASS,transposed AUROC 0.648
+foundcause,iid_gauss,skeleton,0.97,0.85,PASS,
+foundcause,iid_ng[uniform],orientation_alt,0.286,,INFO,orientation margin under uniform noise (negative = reversed)
+foundcause,iid_null,null,0.0,0.1,PASS,share >= median true-edge score (0.654)
+foundcause,iid_ng,determinism,,,PASS,
+causcale,all,contract,,,PASS,
+causcale,signal,nonzero,0 all-zero,0.0,PASS,
+causcale,iid_ng,summary,0.876,0.85,PASS,
+causcale,iid_ng,orientation,0.404,0.1,PASS,transposed AUROC 0.472
+causcale,iid_gauss,skeleton,0.964,0.85,PASS,
+causcale,iid_ng[uniform],orientation_alt,0.518,,INFO,orientation margin under uniform noise (negative = reversed)
+causcale,iid_null,null,0.0,0.1,PASS,share >= median true-edge score (0.409)
+causcale,iid_ng,determinism,,,PASS,
+cp,all,contract,,,PASS,
+cp,signal,nonzero,0 all-zero,0.0,PASS,
+cp,ts_lagged,summary,0.996,0.85,PASS,
+cp,ts_lagged,orientation,0.418,0.1,PASS,transposed AUROC 0.578
+cp,ts_lagged,lag,0.998,0.85,PASS,
+cp,ts_lagged,lag_argmax,1.0,0.7,PASS,
+cp,ts_inst,instant,None,None,PASS,no instantaneous channel expected
+cp,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (0.999)
+cp,ts_lagged,determinism,,,PASS,
+varlingam,all,contract,,,PASS,
+varlingam,signal,nonzero,0 all-zero,0.0,PASS,
+varlingam,ts_lagged,summary,1.0,0.85,PASS,
+varlingam,ts_lagged,orientation,0.411,0.1,PASS,transposed AUROC 0.589
+varlingam,ts_lagged,lag,1.0,0.85,PASS,
+varlingam,ts_lagged,lag_argmax,1.0,0.7,PASS,
+varlingam,ts_inst,instant,1.0,0.8,PASS,
+varlingam,ts_inst,instant_skeleton,1.0,0.85,PASS,
+varlingam,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (0.457)
+varlingam,ts_lagged,determinism,,,PASS,
+dynotears,all,contract,,,PASS,
+dynotears,signal,nonzero,0 all-zero,0.0,PASS,
+dynotears,ts_lagged,summary,1.0,0.85,PASS,
+dynotears,ts_lagged,orientation,0.416,0.1,PASS,transposed AUROC 0.584
+dynotears,ts_lagged,lag,1.0,0.85,PASS,
+dynotears,ts_lagged,lag_argmax,1.0,0.7,PASS,
+dynotears,ts_inst,instant,1.0,0.8,PASS,
+dynotears,ts_inst,instant_skeleton,1.0,0.85,PASS,
+dynotears,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (0.381)
+dynotears,ts_lagged,determinism,,,PASS,
+ntsnotears,all,contract,,,PASS,
+ntsnotears,signal,nonzero,0 all-zero,0.0,PASS,
+ntsnotears,ts_lagged,summary,1.0,0.85,PASS,
+ntsnotears,ts_lagged,orientation,0.36,0.1,PASS,transposed AUROC 0.640
+ntsnotears,ts_lagged,lag,1.0,0.85,PASS,
+ntsnotears,ts_lagged,lag_argmax,1.0,0.7,PASS,
+ntsnotears,ts_inst,instant,1.0,0.8,PASS,
+ntsnotears,ts_inst,instant_skeleton,1.0,0.85,PASS,
+ntsnotears,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (0.866)
+ntsnotears,ts_lagged,determinism,,,PASS,
+pcmciplus,all,contract,,,PASS,
+pcmciplus,signal,nonzero,0 all-zero,0.0,PASS,
+pcmciplus,ts_lagged,summary,1.0,0.85,PASS,
+pcmciplus,ts_lagged,orientation,0.333,0.1,PASS,transposed AUROC 0.667
+pcmciplus,ts_lagged,lag,1.0,0.85,PASS,
+pcmciplus,ts_lagged,lag_argmax,1.0,0.7,PASS,
+pcmciplus,ts_inst,instant,1.0,0.8,PASS,
+pcmciplus,ts_inst,instant_skeleton,1.0,0.85,PASS,
+pcmciplus,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (1)
+pcmciplus,ts_lagged,determinism,,,PASS,
+lpcmci,all,contract,,,PASS,
+lpcmci,signal,nonzero,0 all-zero,0.0,PASS,
+lpcmci,ts_lagged,summary,1.0,0.85,PASS,
+lpcmci,ts_lagged,orientation,0.329,0.1,PASS,transposed AUROC 0.671
+lpcmci,ts_lagged,lag,1.0,0.85,PASS,
+lpcmci,ts_lagged,lag_argmax,1.0,0.7,PASS,
+lpcmci,ts_inst,instant,0.879,0.8,PASS,
+lpcmci,ts_inst,instant_skeleton,1.0,0.85,PASS,
+lpcmci,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (1)
+lpcmci,ts_lagged,determinism,,,PASS,
+unrolled_avici,all,contract,,,PASS,
+unrolled_avici,signal,nonzero,0 all-zero,0.0,PASS,
+unrolled_avici,ts_lagged,summary,0.951,0.85,PASS,
+unrolled_avici,ts_lagged,orientation,0.324,0.1,PASS,transposed AUROC 0.627
+unrolled_avici,ts_lagged,lag,0.914,0.85,PASS,
+unrolled_avici,ts_lagged,lag_argmax,0.6,0.7,INFO,
+unrolled_avici,ts_inst,instant,0.516,0.8,INFO,
+unrolled_avici,ts_inst,instant_skeleton,0.794,0.85,INFO,
+unrolled_avici,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (0.435)
+unrolled_avici,ts_lagged,determinism,,,PASS,
+unrolled_cdfm,all,contract,,,PASS,
+unrolled_cdfm,signal,nonzero,0 all-zero,0.0,PASS,
+unrolled_cdfm,ts_lagged,summary,0.991,0.85,PASS,
+unrolled_cdfm,ts_lagged,orientation,0.382,0.1,PASS,transposed AUROC 0.609
+unrolled_cdfm,ts_lagged,lag,0.978,0.85,PASS,
+unrolled_cdfm,ts_lagged,lag_argmax,0.8,0.7,PASS,
+unrolled_cdfm,ts_inst,instant,0.895,0.8,PASS,
+unrolled_cdfm,ts_inst,instant_skeleton,0.952,0.85,PASS,
+unrolled_cdfm,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (0.902)
+unrolled_cdfm,ts_lagged,determinism,,,PASS,
+unrolled_arrow,all,contract,,,PASS,
+unrolled_arrow,signal,nonzero,0 all-zero,0.0,PASS,
+unrolled_arrow,ts_lagged,summary,1.0,0.85,PASS,
+unrolled_arrow,ts_lagged,orientation,0.338,0.1,PASS,transposed AUROC 0.662
+unrolled_arrow,ts_lagged,lag,0.995,0.85,PASS,
+unrolled_arrow,ts_lagged,lag_argmax,0.933,0.7,PASS,
+unrolled_arrow,ts_inst,instant,1.0,0.8,PASS,
+unrolled_arrow,ts_inst,instant_skeleton,1.0,0.85,PASS,
+unrolled_arrow,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (0.551)
+unrolled_arrow,ts_lagged,determinism,,,PASS,
+unrolled_tabcausal,all,contract,,,PASS,
+unrolled_tabcausal,signal,nonzero,0 all-zero,0.0,PASS,
+unrolled_tabcausal,ts_lagged,summary,1.0,0.85,PASS,
+unrolled_tabcausal,ts_lagged,orientation,0.289,0.1,PASS,transposed AUROC 0.711
+unrolled_tabcausal,ts_lagged,lag,1.0,0.85,PASS,
+unrolled_tabcausal,ts_lagged,lag_argmax,1.0,0.7,PASS,
+unrolled_tabcausal,ts_inst,instant,1.0,0.8,PASS,
+unrolled_tabcausal,ts_inst,instant_skeleton,1.0,0.85,PASS,
+unrolled_tabcausal,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (0.891)
+unrolled_tabcausal,ts_lagged,determinism,,,PASS,
+unrolled_foundcause,all,contract,,,PASS,
+unrolled_foundcause,signal,nonzero,0 all-zero,0.0,PASS,
+unrolled_foundcause,ts_lagged,summary,1.0,0.85,PASS,
+unrolled_foundcause,ts_lagged,orientation,0.391,0.1,PASS,transposed AUROC 0.609
+unrolled_foundcause,ts_lagged,lag,1.0,0.85,PASS,
+unrolled_foundcause,ts_lagged,lag_argmax,1.0,0.7,PASS,
+unrolled_foundcause,ts_inst,instant,1.0,0.8,PASS,
+unrolled_foundcause,ts_inst,instant_skeleton,1.0,0.85,PASS,
+unrolled_foundcause,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (0.929)
+unrolled_foundcause,ts_lagged,determinism,,,PASS,
+unrolled_causcale,all,contract,,,PASS,
+unrolled_causcale,signal,nonzero,0 all-zero,0.0,PASS,
+unrolled_causcale,ts_lagged,summary,1.0,0.85,PASS,
+unrolled_causcale,ts_lagged,orientation,0.391,0.1,PASS,transposed AUROC 0.609
+unrolled_causcale,ts_lagged,lag,1.0,0.85,PASS,
+unrolled_causcale,ts_lagged,lag_argmax,1.0,0.7,PASS,
+unrolled_causcale,ts_inst,instant,1.0,0.8,PASS,
+unrolled_causcale,ts_inst,instant_skeleton,1.0,0.85,PASS,
+unrolled_causcale,ts_null,null,0.0,0.1,PASS,share >= median true-edge score (0.908)
+unrolled_causcale,ts_lagged,determinism,,,PASS,

@@ -2,6 +2,7 @@ import numpy as np
 from tigramite import data_processing as pp
 from tigramite.lpcmci import LPCMCI
 from hydra.utils import instantiate
+from methods.pcmciplus import orient_instantaneous
 import pandas as pd
 
 
@@ -75,7 +76,7 @@ def run_lpcmci(data_sample, cfg):
         else:
             pc_alpha = cfg.pc_alpha
 
-        lpcmci.run_lpcmci(
+        results = lpcmci.run_lpcmci(
             tau_max=cfg.max_lag,
             tau_min=0,
             pc_alpha=pc_alpha,
@@ -88,7 +89,10 @@ def run_lpcmci(data_sample, cfg):
         if np.isnan(pred).sum() > 0:
             print("ISSUE detected, prediction set to 0")
             pred = np.zeros(pred.shape)
-        return pred[:, :, 1:], pred[:, :, 0]
+        instant = pred[:, :, 0]
+        if cfg.get("orient_contemp", True):
+            instant = orient_instantaneous(instant, results["graph"])
+        return pred[:, :, 1:], instant
 
     except Exception as e:
         print("Error in LPCMCI: ", e)

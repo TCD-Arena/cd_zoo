@@ -135,7 +135,9 @@ def run_lcm(data_sample, cfg):
             # Pad variables up to the model's V_max with low-variance noise.
             var_dif = _MAX_VAR - W.shape[1]
             if var_dif > 0:
-                W = torch.cat([W, torch.normal(0, 0.01, (W.shape[0], var_dif))], dim=1)
+                # same N(0, 0.01) noise as the official code, but seeded so predictions are deterministic
+                gen = torch.Generator().manual_seed(0)
+                W = torch.cat([W, torch.normal(0, 0.01, (W.shape[0], var_dif), generator=gen)], dim=1)
             with torch.no_grad():
                 corr = lagged_batch_crosscorrelation(W.unsqueeze(0), _MAX_LAG)
                 corr = torch.nan_to_num(corr, nan=0.0)

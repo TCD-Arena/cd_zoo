@@ -34,7 +34,7 @@ This repository provides a unified framework for evaluating causal discovery alg
 
 **Key Features:**
 - ✅ Supports both classical (VAR, VARLiNGAM, PC, LiNGAM, GES, DAGMA, LPCMCI, oCSE) and modern deep learning methods (AVICI, Causal Pretraining)
-- ✅ Covers both **time-series** (VAR, PCMCI+, LPCMCI, DYNOTEARS, LCM, SDCI, oCSE, …) and **i.i.d.** (LiNGAM, PC, GES, DAGMA, AVICI, CDFM, Arrow, TabCausal) causal discovery
+- ✅ Covers both **time-series** (VAR, PCMCI+, LPCMCI, DYNOTEARS, LCM, SDCI, oCSE, …) and **i.i.d.** (LiNGAM, PC, GES, NOTEARS, DAGMA, AVICI, CDFM, Arrow, TabCausal, FoundCause, CauScale) causal discovery
 - ✅ Splits lagged and instantaneous causal relationships during evaluation
 - ✅ Per-sample and aggregate evaluation metrics
 - ✅ Easy integration of new methods via standardized interface
@@ -84,11 +84,14 @@ Additional functionality can be found below.
 | **CDFM** *(i.i.d.)* | cdfm | Amortized | ✅ | ❌ | ❌ | ✅ | [Qiao et al. (2026)](https://arxiv.org/abs/2607.11508) |
 | **Arrow** *(i.i.d.)* | arrow | Amortized | ✅ | ❌ | ❌ | ✅ | [Thompson et al. (2026)](https://arxiv.org/abs/2605.07204) |
 | **TabCausal** *(i.i.d.)* | tabcausal | Amortized | ✅ | ❌ | ❌ | ✅ | [Li et al. (2026)](https://huggingface.co/LAMDA-Tabular/TabCausal) |
+| **FoundCause** *(i.i.d.)* | foundcause | Amortized | ✅ | ❌ | ❌ | ✅ | [Blöbaum et al. (2026)](https://arxiv.org/abs/2606.17516) |
+| **CauScale** *(i.i.d.)* | causcale | Amortized | ✅ | ❌ | ❌ | ✅ | [Peng et al. (2026)](https://arxiv.org/abs/2602.08629) |
 | **GES** *(i.i.d.)* | ges | Score-based | ✅ | ❌ | ❌ | ✅ | [Chickering (2002)](https://www.jmlr.org/papers/v3/chickering02a.html) |
 | **ICA-LiNGAM** *(i.i.d.)* | ica_lingam | FCM | ✅ | ❌ | ❌ | ✅ | [Shimizu et al. (2006)](https://www.jmlr.org/papers/v7/shimizu06a.html) |
 | **DAGMA** *(i.i.d.)* | dagma | Continuous-opt | ✅ | ❌ | ❌ | ✅ | [Bello et al. (2022)](https://arxiv.org/abs/2209.08037) |
+| **NOTEARS** *(i.i.d.)* | notears | Continuous-opt | ❌ | ❌ | ❌ | ✅ | [Zheng et al. (2018)](https://arxiv.org/abs/1803.01422) |
 
-> **Note on i.i.d. methods.** `lingam`, `pc`, `ges`, `ica_lingam`, `dagma`, `avici`, `cdfm`, `arrow`, and `tabcausal` operate on **i.i.d.** (non-time-series) data: each sample is an `(n_vars × n_obs)` matrix and they return a single **summary graph** `[effect, cause]` (no lag dimension, no separate instantaneous channel). Unlike the time-series methods above, they are meaningfully applicable to i.i.d. benchmarks. **DirectLiNGAM** and **ICA-LiNGAM** require non-Gaussian noise for full DAG identifiability; **PC** and **GES** return a CPDAG (undirected edges where orientation is not identifiable); **DAGMA** is a continuous-optimization method (NOTEARS successor); **AVICI**, **CDFM**, **Arrow**, and **TabCausal** are pretrained amortized foundation models that run a single forward pass.
+> **Note on i.i.d. methods.** `lingam`, `pc`, `ges`, `ica_lingam`, `dagma`, `notears`, `avici`, `cdfm`, `arrow`, `tabcausal`, `foundcause`, and `causcale` operate on **i.i.d.** (non-time-series) data: each sample is an `(n_vars × n_obs)` matrix and they return a single **summary graph** `[effect, cause]` (no lag dimension, no separate instantaneous channel). Unlike the time-series methods above, they are meaningfully applicable to i.i.d. benchmarks. **DirectLiNGAM** and **ICA-LiNGAM** require non-Gaussian noise for full DAG identifiability; **PC** and **GES** return a CPDAG (undirected edges where orientation is not identifiable); **NOTEARS** and **DAGMA** are continuous-optimization methods (DAGMA is the NOTEARS successor); **AVICI**, **CDFM**, **Arrow**, **TabCausal**, **FoundCause**, and **CauScale** are pretrained amortized foundation models that run a single forward pass (FoundCause additionally scores latent confounders).
 >
 > **Note on amortized time-series methods (LCM, SDCI).** These are pretrained neural networks that map a multivariate time series directly to a causal graph in a single forward pass (no per-dataset fitting). **LCM** outputs a lagged adjacency `pred[effect, cause, lag]` (supports up to 12 variables, 3 lags, 500 timesteps); **SDCI** outputs a summary graph only `[effect, cause]` (the released springs *region* checkpoint was trained on 2-D particle simulations with 4 features per node, so 1-D benchmark series are expanded to 4 features via discrete derivatives — an out-of-distribution setting where absolute accuracy is expected to be modest).
 
@@ -138,30 +141,73 @@ full_cd_zoo/
 
 ## 🔧 Installation & Setup
 
-### Basic Installation
+### uv environment (recommended)
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/TCD-Arena/cd_zoo
-   cd cd_zoo
-   ```
+One [uv](https://docs.astral.sh/uv/) environment (`pyproject.toml` + `uv.lock`, Python 3.11) runs all methods except CDMI and FPCMCI:
 
-2. **Install the main environment**
-   ```bash
-   
-   conda env create -f envs/cd_zoo_basic.yml
-   conda activate cd_zoo_basic
-   ```
+```bash
+git clone https://github.com/TCD-Arena/cd_zoo
+cd cd_zoo
+uv sync                         # all methods except AVICI
+uv sync --extra avici           # + AVICI (JAX)
+uv sync --all-extras            # + causal-benchmarks, expected at ../causal_benchmarks
+uv run python validate_methods.py
+```
 
-3. **Install the torch environment (optional)**
-   ```bash
-   conda env create -f envs/cd_zoo_torch.yml
-   conda activate cd_zoo_torch
-   ```
+Notes on the pins (see comments in `pyproject.toml`): `numpy<2` (AVICI, LCM, TabCausal),
+`scipy<=1.13.1` (lingam), `setuptools<81` (`pkg_resources` for tigramite's SVAR tools and
+LCM's pytorch-lightning 2.0.8), `jax<0.6` (dm-haiku in AVICI) and `pyarrow 11` (AVICI imports
+`pyarrow.plasma`). LCM, Arrow and TabCausal are installed from pinned git commits.
+NOTEARS and DYNOTEARS use code vendored from causalnex 0.12.1 (`methods/causalnex_structure`,
+Apache-2.0), because causalnex pins numpy<1.24 and pandas<2. Pretrained checkpoints are
+downloaded on first use into `methods/<method>_weights/` (git-ignored).
+
 ### Method-Specific Environments
-For FPCMCI, please follow the instructions and install on top of the base environment: https://github.com/lcastri/causalflow
-For CDMI, we have a custom environment in envs/cd_zoo_cdmi.yaml
-   
+CDMI and FPCMCI are not part of the uv environment. For FPCMCI, follow the instructions at
+https://github.com/lcastri/causalflow; for CDMI use `envs/cd_zoo_cdmi.yml`. The older conda
+environments (`envs/cd_zoo_basic.yaml`, `envs/cd_zoo_torch.yaml`) are superseded by the uv
+environment.
+
+### Validating methods
+
+`validate_methods.py` checks that each method behaves correctly on small synthetic data with
+known graphs (generated on the fly, seeded): output contract, no silent zero fallback,
+summary-graph AUROC, orientation (vs. the transposed prediction), lag indexing, the
+instantaneous channel, false positives on graphs without links, determinism, and (for LCM)
+the authors' own published example. Known failure modes are reported as `INFO`, e.g. LiNGAM
+orientation under Gaussian noise, SDCI (springs-only checkpoint) and LCM on generic VAR data
+(it recovers pairs only moderately, fails on autocorrelated series and misplaces lags, while
+reproducing its official example exactly). Amortized i.i.d. models learn noise-specific
+orientation cues: AVICI reverses orientations under uniform noise and Arrow under
+Laplace/t3 noise, so each is checked on a noise type its prior covers and the other is
+reported as `orientation_alt`. Instantaneous links are checked directed (`instant`) and with
+direction ignored (`instant_skeleton`). PCMCI+ and LPCMCI score a contemporaneous pair with one
+symmetric CI test (`1 - p`), so i→j and j→i tie (directed AUROC 0.912 with a perfect skeleton).
+Their wrappers therefore break the tie with tigramite's `graph` output (`orient_contemp: true`,
+`methods/pcmciplus.py:orient_instantaneous`): a lag-0 direction the graph rules out (mark
+starting with `<`) is set to 0, while unoriented (`o-o`), conflicting (`x-x`) and absent marks
+keep both scores. This only removes directions, never links, and leaves lagged scores
+untouched; which pairs get oriented depends on the CI significance level α.
+Methods are registered in `SPECS` at the top of the script.
+
+**Latest results:** [`validation_results/summary.md`](validation_results/summary.md) (all
+values, generated by the script; raw rows in `validation_results/validation.csv`). In short,
+all methods pass; the scores check the wiring and do not rank the methods:
+
+| | Methods | Result |
+|---|---|---|
+| Time series | VAR, VAR-LiNGAM, PCMCI+, LPCMCI, DYNOTEARS, NTS-NOTEARS, CP, `direct_crosscorr`, unrolled CDFM/Arrow/TabCausal/FoundCause/CauScale | graph, orientation and lags recovered (AUROC ≥ 0.98), no false links on unlinked data |
+| Time series, weak models | LCM, SDCI | wrapper correct (LCM reproduces its official example), structure checks reported as INFO |
+| i.i.d. | PC, GES, DirectLiNGAM, NOTEARS, DAGMA, AVICI, CDFM, Arrow, TabCausal, FoundCause, CauScale | graph AUROC 0.88–1.00, correct orientation; AVICI and Arrow reverse it under the other noise type |
+
+```bash
+# full run, refreshing the saved results
+uv run python validate_methods.py --csv validation_results/validation.csv \
+    --summary validation_results/summary.md
+uv run python validate_methods.py --methods var pc --reps 5       # a quick subset
+uv run python validate_methods.py --summary-from validation_results/validation.csv \
+    --summary validation_results/summary.md                     # rebuild tables only
+```
 
 ## 📊 Supported Data Formats
 
@@ -294,7 +340,7 @@ The benchmarking framework follows a systematic process:
 ### 2. **Method Selection & Configuration** 
 - Dynamically imports the specified causal discovery method via Hydra config
 - Loads method-specific hyperparameters from YAML configuration files
-- Supports 29 methods ranging from classical (VAR, VARLiNGAM, GES, DAGMA, LPCMCI, oCSE) to amortized deep learning (LCM, SDCI, Causal Pretraining, AVICI, CDFM, Arrow, TabCausal)
+- Supports 32 methods ranging from classical (VAR, VARLiNGAM, GES, DAGMA, LPCMCI, oCSE) to amortized deep learning (LCM, SDCI, Causal Pretraining, AVICI, CDFM, Arrow, TabCausal, FoundCause, CauScale)
 
 ### 3. **Causal Discovery Execution**
 - Each method implements a unified interface: `run_method(data, config)`
@@ -411,11 +457,10 @@ public code. Methods already integrated into cd_zoo are tagged
 | **Causal Pretraining** | 2024 | Structure | TS | repo `Gideon-Stein/CausalPretraining` | weights in-repo **(in cd_zoo as `cp`)** |
 | **Arrow** | 2026 | Structure | i.i.d. | `pip install git+https://github.com/ryan-thompson/arrowfm` | [repo](https://github.com/ryan-thompson/arrowfm) (HF auto-fetch) **(in cd_zoo)** |
 | **CDFM** | 2026 | Structure | i.i.d. | `pip install cdfm-base` | [repo](https://github.com/DMIRLAB-Group/CDFM) · [HF](https://huggingface.co/DMIRLAB/CDFM) **(in cd_zoo)** |
-| **DCD-PFN** *(StablePFN)* | 2026 | Structure | i.i.d. | repo `GuanZhengkang/StablePFN` | `checkpoints/` + download |
-| **FoundCause** | 2026 | Structure | i.i.d. | repo `amazon-science/foundcause` | pretrained weights (archived) |
+| **FoundCause** | 2026 | Structure (+ confounders) | i.i.d. | repo `amazon-science/foundcause` | GitHub release `checkpoint-2026-11` **(in cd_zoo)** |
 | **TabCausal** | 2026 | Structure | i.i.d. | repo `LAMDA-Tabular/TabCausal` | `checkpoints/` · [HF](https://huggingface.co/LAMDA-Tabular/TabCausal) **(in cd_zoo)** |
 | **TCD-DL** | 2025 | Structure (ancestors) | i.i.d. | repo `snu-mllab/Targeted-Cause-Discovery` | `ckpt/` + `inference.py` |
-| **CauScale** | 2026 | Structure (≤1000 nodes) | i.i.d. | repo `OpenCausaLab/CauScale` | [HF](https://huggingface.co/OpenCausaLab) weights |
+| **CauScale** | 2026 | Structure (≤1000 nodes) | i.i.d. | repo `OpenCausaLab/CauScale` | [HF](https://huggingface.co/OpenCausaLab/causcale-model) weights **(in cd_zoo)** |
 | **LCM** | 2026 | Structure | TS | repo `kougioulis/LCM` | pre-trained weights + `pip install` **(in cd_zoo)** |
 | **SDCI** | 2025 | Structure | TS | repo `charlio23/SDCI` | model + scripts (ICML'25) **(in cd_zoo)** |
 | **CausalPFN** | 2025 | **Effect** | i.i.d. | `pip install causalpfn` | [repo](https://github.com/vdblm/CausalPFN) · [HF](https://huggingface.co/vdblm/causalpfn) |
@@ -443,6 +488,7 @@ public code. Methods already integrated into cd_zoo are tagged
 |:-------|:----|:-----|:-----|:-----|:-----|
 | **ACD** (Löwe) | 2022 | Structure | TS | `loeweX/AmortizedCausalDiscovery` | training + data generators, no weights |
 | **NRI** (Kipf) | 2018 | Structure | TS | `ethanfetaya/NRI` | training-only; needs PyTorch 0.2 / Py2.7 |
+| **TD2C** (Paldino) | 2025 | Structure (lagged, pairwise) | TS | `gmpal/TD2C-PP` | weights not available, needs retraining: MIT code + generator, no trained classifier (random forest over MI descriptors; ~15 core-h to rebuild with the paper's settings) |
 | **Lopez-Paz** | 2015 | Structure (pairwise) | i.i.d. | `lopezpaz/causation_learning_theory` | training code + LaTeX, no weights |
 | **CausalFM** (Ma) | 2025 | Effect | i.i.d. | `yccm/CausalFM-toolkit` | `from_pretrained` expects local `.pth`; none distributed |
 
@@ -460,14 +506,18 @@ peer-review repo (`anonymous.4open.science/r/PTCD-D4E3`); the paper was
 collisions. A few further candidates remain with *unverified* weight status
 (Reuter `ArikReuter/Graphs4CausalFoundationModels`; MACE-TNP `ACEsuit/mace`;
 Thumm PFN `thummd/continuous-time-causal-pfn`; ACTIVA/CIR-ACTIVA
-`sa-and/cir-activa`).
+`sa-and/cir-activa`). **DCD-PFN** (Guan 2026, arXiv:2606.21212) has no public
+code; the same group's `GuanZhengkang/StablePFN` (KDD'26), previously listed
+here as DCD-PFN, is a stable-*prediction* model whose checkpoints are regressors
+that score the Markov boundary of a single target, not a graph-discovery model.
 
 ### Takeaways
 
-- **13** of the ~40 reviewed amortized methods are ready to run out of the box
-  with pretrained weights; of these, **7 are already in cd_zoo** (AVICI, Causal
-  Pretraining, LCM, SDCI, CDFM, Arrow, TabCausal) and **4 more are structure-discovery methods** directly relevant
-  to the zoo (DCD-PFN, FoundCause, TCD-DL, CauScale).
+- **12** of the ~40 reviewed amortized methods are ready to run out of the box
+  with pretrained weights; of these, **9 are already in cd_zoo** (AVICI, Causal
+  Pretraining, LCM, SDCI, CDFM, Arrow, TabCausal, FoundCause, CauScale); the
+  remaining structure method, TCD-DL, predicts the ancestors of a target rather
+  than a graph.
 - The recent (2025–2026) PFN wave has markedly improved code/weight releases
   compared with the early methods (Lopez-Paz 2015, NRI 2018, ACD 2022), which
   shipped training code only.
@@ -478,7 +528,7 @@ Thumm PFN `thummd/continuous-time-causal-pfn`; ACTIVA/CIR-ACTIVA
   pretrained weights (CP, LCM, SDCI) is already integrated; the only remaining
   candidate, **PTCD** (Ouyang 2026, scales to 40 nodes, 0.85 AUROC on
   CausalRivers), has **no released code or weights** (anonymous peer-review repo
-  only), and **ACD** (Löwe 2022) is training-only. A handful of i.i.d.
+  only), and **ACD** (Löwe 2022) and **TD2C** (Paldino 2025) are training-only. A handful of i.i.d.
   structure methods with weights remain non-integrable for hard reasons: **DAG-EQ**
   (Julia/Flux), **SLdisco** (no inference code, fixed N=6), **SEA** (torch 1.13
   pin, own env).
@@ -1110,6 +1160,42 @@ DAGMA (DAGs via M-matrices and a Log-Determinant acyclicity characterization) [B
 
 -----
 
+
+## FoundCause (i.i.d.)
+
+FoundCause [Blöbaum et al. 2026] is a pretrained transformer (139M parameters) for **zero-shot** causal discovery from observational data **with latent confounders**. It is trained on synthetic SCMs with 2-50 variables and 100-600 samples whose prior includes hidden confounders, measurement error and missing values, and outputs directed edge probabilities plus a symmetric hidden-confounder score matrix.
+
+**Implementation**: the inference-only model file `foundcause.py` is vendored unchanged in `methods/foundcause_src` (Apache-2.0); the checkpoint (556 MB) is downloaded from the `checkpoint-2026-11` GitHub release on first use and loaded with `weights_only=True`. The wrapper calls the official `predict`, which averages `n_runs` passes over random column permutations and 90% row subsets (fixed seeds); NaN entries are treated as missing. `probabilities[i, j]` = P(`i -> j`) is `[cause, effect]`, so it is **transposed**. `foundcause_predict(X, cfg)` returns the full output including the confounder matrix `C`. (Verified empirically: AUROC 0.97 on random 10-node linear SCMs with uniform noise, 0.75 if not transposed; 0.68 on Sachs, all 7466 rows.) Slow on CPU (~80 s for 10 variables × 1000 rows); use a GPU.
+
+**Output**: single summary graph `[effect, cause]` (no lags, no separate instantaneous channel).
+
+**HPS**:
+
+    - n_runs: permutation-averaged passes (default 10)
+    - max_samples: row cap per pass (default 5000)
+    - temperature: logit scaling (default 1.0)
+    - device: auto | cpu | cuda
+    - cache_dir: Directory for the downloaded checkpoint
+
+-----
+
+## CauScale (i.i.d.)
+
+CauScale [Peng et al. 2026] is a pretrained two-stream axial transformer for **zero-shot** causal discovery on large graphs (trained on 10-500 nodes, linear and NN mechanisms). A data stream attends over samples and variables, a graph stream over a precision-matrix "graph prior", and a top layer classifies every unordered pair into {no edge, `i -> j`, `j -> i`}.
+
+**Implementation**: the upstream repository has no license file (the HuggingFace model card states Apache-2.0), so no code is vendored: on first use the repo is cloned at a pinned commit into `cache_dir` and only its plain-PyTorch `src/model/modules.py` is imported (no Lightning/torchmetrics pins). `methods/causcale.py` re-implements the official inference path: precision matrix of 500 rows drawn with seed 42 (`pinv(cov)` below 100 variables, Ledoit-Wolf above), rows thinned with step `N // 1000` and standardized, intervention indicators zero, pair probabilities from the 3-way softmax. The HuggingFace checkpoint is loaded with `weights_only=True` (only `argparse.Namespace` allow-listed). Probabilities are `[cause, effect]` and **transposed**. (Verified empirically: AUROC 0.94 on random 10-node linear SCMs with uniform noise, 0.63 if not transposed; 0.60 on Sachs.)
+
+**Output**: single summary graph `[effect, cause]` (no lags, no separate instantaneous channel).
+
+**HPS**:
+
+    - checkpoint: synthetic (default) | sergio (gene-expression model)
+    - sample_size: rows are thinned with step N // sample_size (default 1000)
+    - feature_sample_size: rows for the precision-matrix prior (default 500)
+    - device: auto | cpu | cuda
+    - cache_dir: Directory for the repo clone and checkpoint
+
+-----
 
 ## §9. Bridge Scripts for Prior and Benchmark Datasets
 

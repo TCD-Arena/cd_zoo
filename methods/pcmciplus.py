@@ -5,6 +5,22 @@ from hydra.utils import instantiate
 import pandas as pd
 
 
+def orient_instantaneous(instant, graph):
+    """Break the symmetric tie of contemporaneous p-value scores with tigramite's graph.
+
+    The lag-0 score of a pair comes from one symmetric CI test, so i->j and j->i get the
+    same value. tigramite's ``graph[i, j, 0]`` holds the orientation it derived (collider
+    and Meek rules, anchored by lagged links). A direction the graph rules out (mark with
+    an arrowhead at the cause, i.e. starting with "<": "<--", "<->", "<-o", "<-x") is set
+    to 0; unoriented ("o-o"), conflicting ("x-x") and absent marks keep both scores.
+    Only removes directions, never links; lagged scores are untouched.
+
+    instant : [effect, cause] scores; graph : tigramite graph (N, N, tau_max+1), [cause, effect, tau]
+    """
+    ruled_out = np.char.startswith(graph[:, :, 0].astype(str), "<").T  # -> [effect, cause]
+    return np.where(ruled_out, 0.0, instant)
+
+
 def run_pcmciplus(data_sample, cfg):
     c_test = instantiate(cfg.ci_test)
 
@@ -52,7 +68,10 @@ def run_pcmciplus(data_sample, cfg):
         if np.isnan(pred).sum() > 0:
             print("ISSUE detected, prediction set to 0")
             pred = np.zeros(pred.shape)
-        return pred[:, :, 1:], pred[:, :, 0]
+        instant = pred[:, :, 0]
+        if cfg.get("orient_contemp", True):
+            instant = orient_instantaneous(instant, results["graph"])
+        return pred[:, :, 1:], instant
 
 
     except Exception as e:

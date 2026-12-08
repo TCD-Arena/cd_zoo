@@ -1,0 +1,6 @@
+name: notears
+lambda1: 0.1          # L1 penalty (Zheng et al. 2018 default); 0 = unpenalised NOTEARS
+max_iter: 100
+h_tol: 1e-8
+w_threshold: 0.0      # >0 prunes small weights before scoring
+standardize: False    # True = scale-free variant (NOTEARS exploits variance ordering on raw data)
