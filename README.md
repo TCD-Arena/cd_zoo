@@ -6,13 +6,13 @@ While this repo can be used in a standalone manner, if you want to work in the T
 
 ## 📑 Table of Contents
 - [Overview](#-overview)
-- [Methods Overview](#-causal-discovery-methods-overview)
+- [Methods Overview](#-current-causal-discovery-methods-overview)
 - [Repository Structure](#-repository-structure)
 - [Installation & Setup](#-installation--setup)
 - [Supported Data Formats](#-supported-data-formats)
 - [Quick Start](#-quick-start)
 - [General Workflow](#-general-workflow)
-- [Survey: Installable Amortized Methods](#-survey-installable-amortized-causal-discovery-methods)
+- [Survey of Amortized Methods](docs/amortized_survey.md)
 - [Contributing](#-contributing)
 - [Citation](#-citation)
 - [License](#-license)
@@ -64,17 +64,17 @@ Additional functionality can be found below.
 | **PCMCI** | pcmci | Constraint | ❌ | ❌ | ✅ | ✅ | [Runge et al. (2019)](https://www.science.org/doi/10.1126/sciadv.aau4996) |
 | **PCMCI+** | pcmciplus | Constraint | ❌ | ✅ | ✅ | ✅ | [Runge (2020)](https://arxiv.org/abs/2003.03685) |
 | **FPCMCI**  | fpcmci | Constraint | ❌ | ✅  | ✅ | ✅ | [Castri et al.(2023)](https://proceedings.mlr.press/v213/castri23a.html) |
-| **Causal Pretraining** | cp | Ammortized | ✅ | ❌ | ✅ | ✅ | [Stein et al. (2024)](https://arxiv.org/abs/2402.09305) |
-| **LCM** | lcm | Ammortized | ✅ | ❌ | ✅ | ✅ | [Kougioulis et al. (2026)](https://arxiv.org/abs/2602.18662) |
-| **SDCI** | sdci | Ammortized | ✅ | ❌ | ❌ | ✅ | [Balsells-Rodas et al. (2025)](https://arxiv.org/abs/2110.06257) |
+| **Causal Pretraining** | cp | Amortized | ✅ | ❌ | ✅ | ✅ | [Stein et al. (2024)](https://arxiv.org/abs/2402.09305) |
+| **LCM** | lcm | Amortized | ✅ | ❌ | ✅ | ✅ | [Kougioulis et al. (2026)](https://arxiv.org/abs/2602.18662) |
+| **SDCI** | sdci | Amortized | ✅ | ❌ | ❌ | ✅ | [Balsells-Rodas et al. (2025)](https://arxiv.org/abs/2110.06257) |
 | **NTS-NOTEARS** | ntsnotears | Score | ✅ | ✅ | ✅ | ✅ | [Sun et al. (2021)](https://arxiv.org/abs/2109.04286) |
 | **SVAR-RFCI** | svarrfci | Constraint | ❌ | ✅ | ✅ | ✅ | [Colombo et al. (2012)](https://www.jmlr.org/papers/v13/colombo12a.html) |
 | **LPCMCI** | lpcmci | Constraint | ❌ | ✅ | ✅ | ✅ | [Gerhardus & Runge (2020)](https://proceedings.neurips.cc/paper/2020/hash/d8c8e63e31935c9118141b1e4c7eff3b-Abstract.html) |
-| **VARMA-LiNGAM** | varma_lingam | FCM | ✅ | ❌ | ❌ | ✅ | [Hyvärinen et al. (2010)](https://www.jmlr.org/papers/v11/hyvarinen10a.html) |
-| **oCSE** | ocse | Info-theoretic | ❌ | ❌ | ❌ | ✅ | [Slote et al. (2025)](https://arxiv.org/abs/2501.13365) |
-| **Cross-Correlation Peak** | crosscorr_peak | Heuristic | ❌ | ❌ | ❌ | ✅ | [Stein et al. (2025)](https://arxiv.org/abs/2503.17452) |
+| **VARMA-LiNGAM** | varma_lingam | FCM | ❌ | ✅ | ✅ | ✅ | [Hyvärinen et al. (2010)](https://www.jmlr.org/papers/v11/hyvarinen10a.html) |
+| **oCSE** | ocse | Info-theoretic | ❌ | ✅ | ✅ | ✅ | [Slote et al. (2025)](https://arxiv.org/abs/2501.13365) |
+| **Cross-Correlation Peak** | crosscorr | Heuristic | ❌ | ❌ | ❌ | ✅ | [Stein et al. (2025)](https://arxiv.org/abs/2503.17452) |
 | **Physical Principle** | physical | Heuristic | ❌ | ❌ | ❌ | ✅ |  [Stein et al. (2025)](https://arxiv.org/abs/2503.17452) |
-| **CrossCorr + Physical** | crosscorr_physical | Heuristic | ❌ | ❌ | ❌ | ✅ |  [Stein et al. (2025)](https://arxiv.org/abs/2503.17452) |
+| **CrossCorr + Physical** | combo | Heuristic | ❌ | ❌ | ❌ | ✅ |  [Stein et al. (2025)](https://arxiv.org/abs/2503.17452) |
 | **CDMI** | cdmi | Granger | ✅ | ❌ | ❌ | ✅ | [Ahmad et al. (2022)](https://arxiv.org/abs/2207.04055) |
 | **SVAR-FCI** | svarfci | Constraint | ❌ | ✅ | ✅ | ✅ | [Malinsky & Spirtes (2018)](http://proceedings.mlr.press/v92/malinsky18a) |
 | **DirectLiNGAM** *(i.i.d.)* | lingam | FCM (Noise) | ❌ | ❌ | ❌ | ✅ | [Shimizu et al. (2011)](https://www.jmlr.org/papers/v12/shimizu11a.html) |
@@ -85,12 +85,13 @@ Additional functionality can be found below.
 | **TabCausal** *(i.i.d.)* | tabcausal | Amortized | ✅ | ❌ | ❌ | ✅ | [Li et al. (2026)](https://huggingface.co/LAMDA-Tabular/TabCausal) |
 | **FoundCause** *(i.i.d.)* | foundcause | Amortized | ✅ | ❌ | ❌ | ✅ | [Blöbaum et al. (2026)](https://arxiv.org/abs/2606.17516) |
 | **CauScale** *(i.i.d.)* | causcale | Amortized | ✅ | ❌ | ❌ | ✅ | [Peng et al. (2026)](https://arxiv.org/abs/2602.08629) |
-| **GES** *(i.i.d.)* | ges | Score-based | ✅ | ❌ | ❌ | ✅ | [Chickering (2002)](https://www.jmlr.org/papers/v3/chickering02a.html) |
-| **ICA-LiNGAM** *(i.i.d.)* | ica_lingam | FCM | ✅ | ❌ | ❌ | ✅ | [Shimizu et al. (2006)](https://www.jmlr.org/papers/v7/shimizu06a.html) |
-| **DAGMA** *(i.i.d.)* | dagma | Continuous-opt | ✅ | ❌ | ❌ | ✅ | [Bello et al. (2022)](https://arxiv.org/abs/2209.08037) |
+| **GES** *(i.i.d.)* | ges | Score-based | ❌ | ❌ | ❌ | ✅ | [Chickering (2002)](https://www.jmlr.org/papers/v3/chickering02a.html) |
+| **ICA-LiNGAM** *(i.i.d.)* | ica_lingam | FCM | ❌ | ❌ | ❌ | ✅ | [Shimizu et al. (2006)](https://www.jmlr.org/papers/v7/shimizu06a.html) |
+| **DAGMA** *(i.i.d.)* | dagma | Continuous-opt | ❌ | ❌ | ❌ | ✅ | [Bello et al. (2022)](https://arxiv.org/abs/2209.08037) |
 | **NOTEARS** *(i.i.d.)* | notears | Continuous-opt | ❌ | ❌ | ❌ | ✅ | [Zheng et al. (2018)](https://arxiv.org/abs/1803.01422) |
+| **Unrolled i.i.d. method** | unrolled | Wrapper (any i.i.d. method) | depends on `base` | ✅ | ✅ | ✅ | runs `method.base` on the time-unrolled series |
 
-> **Note on i.i.d. methods.** `lingam`, `pc`, `ges`, `ica_lingam`, `dagma`, `notears`, `avici`, `cdfm`, `arrow`, `tabcausal`, `foundcause`, and `causcale` operate on **i.i.d.** (non-time-series) data: each sample is an `(n_vars × n_obs)` matrix and they return a single **summary graph** `[effect, cause]` (no lag dimension, no separate instantaneous channel). Unlike the time-series methods above, they are meaningfully applicable to i.i.d. benchmarks. **DirectLiNGAM** and **ICA-LiNGAM** require non-Gaussian noise for full DAG identifiability; **PC** and **GES** return a CPDAG (undirected edges where orientation is not identifiable); **NOTEARS** and **DAGMA** are continuous-optimization methods (DAGMA is the NOTEARS successor); **AVICI**, **CDFM**, **Arrow**, **TabCausal**, **FoundCause**, and **CauScale** are pretrained amortized foundation models that run a single forward pass (FoundCause additionally scores latent confounders).
+> **Note on i.i.d. methods.** `lingam`, `pc`, `ges`, `ica_lingam`, `dagma`, `notears`, `avici`, `cdfm`, `arrow`, `tabcausal`, `foundcause`, and `causcale` operate on **i.i.d.** (non-time-series) data: each sample is an `(n_vars × n_obs)` matrix and they return a single **summary graph** `[effect, cause]` (no lag dimension, no separate instantaneous channel). Unlike the time-series methods above, they are meaningfully applicable to i.i.d. benchmarks. **DirectLiNGAM** and **ICA-LiNGAM** require non-Gaussian noise for full DAG identifiability; **PC** and **GES** return a CPDAG (undirected edges where orientation is not identifiable); **NOTEARS** and **DAGMA** are continuous-optimization methods (DAGMA is the NOTEARS successor); **AVICI**, **CDFM**, **Arrow**, **TabCausal**, **FoundCause**, and **CauScale** are pretrained amortized foundation models that run a single forward pass (FoundCause additionally scores latent confounders). To run any of them on time series, use `method=unrolled method.base=<i.i.d. method>`, which applies the base method to the time-unrolled series and returns lagged and instantaneous scores.
 >
 > **Note on amortized time-series methods (LCM, SDCI).** These are pretrained neural networks that map a multivariate time series directly to a causal graph in a single forward pass (no per-dataset fitting). **LCM** outputs a lagged adjacency `pred[effect, cause, lag]` (supports up to 12 variables, 3 lags, 500 timesteps); **SDCI** outputs a summary graph only `[effect, cause]` (the released springs *region* checkpoint was trained on 2-D particle simulations with 4 features per node, so 1-D benchmark series are expanded to 4 features via discrete derivatives — an out-of-distribution setting where absolute accuracy is expected to be modest).
 
@@ -103,7 +104,7 @@ Additional functionality can be found below.
 cd_zoo/
 ├── benchmark.py                      # Main benchmarking script for TCD-Arena style evaluation
 ├── example_run.py                    # Example usage script for simple data formats
-├── run_methods_on_causal_benchmarks.py # Script for the `causal-benchmarks` package (TS datasets, in-process)
+├── run_methods_on_causal_benchmarks.py # Run methods on `causal-benchmarks` entries (incl. CausalRivers)
 ├── simple_usage.ipynb                # Trivial tutorial notebook
 ├── methods/                          # Causal discovery method implementations
 │   ├── var.py         # Classical time series methods
@@ -126,6 +127,7 @@ cd_zoo/
 ├── pyproject.toml, uv.lock           # uv environment (all methods except CDMI and FPCMCI)
 ├── validate_methods.py               # Behavioural validation of every method
 ├── validation_results/               # Latest validation output
+├── docs/amortized_survey.md         # Survey of installable amortized methods
 ├── envs/                             # Conda environments
 │   ├── cd_zoo_cdmi.yml               # CDMI
 │   └── cd_zoo_basic.yaml, cd_zoo_torch.yaml # superseded by the uv environment
@@ -210,8 +212,8 @@ The framework supports three input formats for maximum flexibility:
 
 ### Format 1: Split Files (Per-Sample Processing)
 **Structure**: Individual files for each sample
-- **Time Series File**: CSV/numpy file containing time series data (time × variables)
-- **Labels File**: NetworkX pickle or adjacency matrix with ground truth causal graph
+- **Time Series File**: `<i>_data.csv`, rows = time steps, columns = variables
+- **Labels File**: `<i>_label.csv`, boolean adjacency matrix `[effect, cause]`
 - **Use Case**: Individual sample analysis, debugging, small-scale experiments
 - **Example**: `sample_datasets/split_format/`
 
@@ -226,8 +228,8 @@ split_format/
 
 ### Format 2: Joint Files (Batch Processing)
 **Structure**: Combined files for multiple samples
-- **Time Series CSV**: Contains data for all samples with sample identifier column
-- **Labels Pickle**: List of NetworkX graph objects (one per sample)
+- **Time Series CSV**: one column per variable (named by node id) over a shared time index
+- **Labels Pickle**: list of NetworkX graphs (one per sample); each sample uses the columns of its graph's nodes
 - **Use Case**: Multi-sample processing, efficient batch evaluation
 - **Example**: `sample_datasets/joint_format/`
 
@@ -245,30 +247,24 @@ joint_format/
 - **Use Case**: Large-scale benchmarking across multiple data regimes and violation types
 - **Example**: Used in `benchmark.py` script
 
-**Directory structure:**
+**Directory structure** (`benchmark.py` loads `data_base_path/ds_name/<which_dataset>/`):
 ```
 tcd_arena_format/
-├── no_violation_small/           # violation+ size: e.g. Small graph structure, no violations
-│   ├── 0/                        # Dataset instance 0 (a certain violation level + specific data regime)
-│   │   ├── time_series.npy       # Shape: (n_samples, n_variables, n_timesteps)
-│   │   ├── lagged_graphs.npy     # Shape: (n_samples, n_variables, n_variables, max_lag)
-│   │   └── instant_graphs.npy    # Shape: (n_samples, n_variables, n_variables)
-│   │   └── instant_graphs.npy    # Shape: (n_samples, n_variables, n_variables)
-│   │   └── resample_statistics.npy    # See Synth-TS generator
-│   │   └── config.yaml    # Parameters used to generate the sample (See Synth-TS-generator)
-
-
-│   ├── 1/                        # Dataset instance 1
-│   │   ├── time_series.npy
-│   │   ├── lagged_graphs.npy
-│   │   └── instant_graphs.npy
-│   └── ...                       # Additional dataset instances
-│
-├── other_violation_size/           # Baseline: Large data regime, no violations
-│   ├── 0/
+├── no_violation_small/          # violation type + size (e.g. small graphs, no violations)
+│   ├── 0/                       # one dataset instance (violation level + data regime)
+│   │   ├── X.npy                # time series: (n_samples, n_vars, n_timesteps)
+│   │   ├── Y.npy                # lagged graphs: (n_samples, n_vars, n_vars, max_lag) [effect, cause, lag]
+│   │   ├── instant_links.npy    # instantaneous graphs: (n_samples, n_vars, n_vars), optional
+│   │   ├── resample_statistics.npy  # generator statistics (not read by cd_zoo)
+│   │   └── config.yaml          # generator parameters (not read by cd_zoo)
 │   ├── 1/
 │   └── ...
+└── other_violation_size/
+    └── ...
 ```
+For assumption-violation datasets, `Y.npy` and `instant_links.npy` carry an extra
+dimension after `n_samples` (graph changes during generation); `benchmark.py`
+averages over it.
 
 
 ## 🚀 Quick Start
@@ -319,46 +315,23 @@ python benchmark.py \
 
 ## 📂 General Workflow
 
-The benchmarking framework follows a systematic process:
+1. **Load** the data (split, joint or TCD-Arena format, or a `causal-benchmarks` entry) and,
+   for the example formats, optionally drop trailing NaNs, normalise and cut (`config/data_preprocess/basic.yaml`).
+2. **Run** the method chosen with `method=<name>` (`tools/method_loader.py`); its
+   hyperparameters come from `config/method/<name>.yaml` and can be overridden on the
+   command line or swept with Hydra multirun. Every method has the interface
+   `run_<name>(data, cfg) -> (lagged, instant)`: `data` is an ndarray `(vars, time)` or a
+   DataFrame `(time, vars)`; `lagged` is `[effect, cause, lag]` (or a summary graph
+   `[effect, cause]` for i.i.d. methods), `instant` is `[effect, cause]` or `None`.
+3. **Score** with `tools/scoring_tools.py:score` (AUROC, max F1, max accuracy, min SHD,
+   with their thresholds and null-model baselines; joint and per sample) on up to four
+   views: `SG_max` (summary graph, max over lags), `WCG` (window graph, per lag),
+   `SG_mean` (summary graph, mean over lags) and `INST` (instantaneous graph).
+4. **Save** `scoring.csv`, the resolved `config.yaml` and optionally the predictions.
 
-### 1. **Data Loading & Preprocessing**
-- Loads time series data in various formats (split, joint, or TCD-Arena structure)
-- Applies optional preprocessing: normalization, standardization, detrending
-- Validates data shape and handles missing values
+### CausalRivers
 
-### 2. **Method Selection & Configuration** 
-- Dynamically imports the specified causal discovery method via Hydra config
-- Loads method-specific hyperparameters from YAML configuration files
-- Supports 32 methods ranging from classical (VAR, VARLiNGAM, GES, DAGMA, LPCMCI, oCSE) to amortized deep learning (LCM, SDCI, Causal Pretraining, AVICI, CDFM, Arrow, TabCausal, FoundCause, CauScale)
-
-### 3. **Causal Discovery Execution**
-- Each method implements a unified interface: `run_method(data, config)`
-- Input: Multivariate time series (variables × time)
-- Output: 
-  - Lagged causal graph (effect × cause × lag)
-  - Instantaneous causal graph (effect × cause) *if method supports it*
-- Tracks execution time for performance analysis
-- Supports parallel processing across datasets
-
-### 4. **Comprehensive Evaluation**
-- Computes multiple metrics: F1-score, precision, recall, accuracy, SHD, ROC-AUC
-- Evaluates at three granularities:
-  - **Summary graph**: Aggregated causal relationships
-  - **Window graph**: Lag-specific relationships
-  - **Instantaneous graph**: Same-time-step relationships
-- Optional: Removes autoregressive relationships for cleaner evaluation
-- Supports both per-sample and aggregate metrics
-
-### 5. **Results Export & Analysis**
-- Saves predictions, ground truth, and metrics in a structured format
-- Outputs runtime statistics for performance profiling
-- Compatible with downstream analysis and visualization tools
-- Results organized by timestamp and experiment configuration
-
-
-### 6. CausalRivers
-
-CausalRivers runs through the `causal-benchmarks` package (§7), which loads the
+CausalRivers runs through the `causal-benchmarks` package (next section), which loads the
 graphs and discharge series from a local CausalRivers checkout:
 
 ```bash
@@ -386,7 +359,7 @@ from the paper's; the other sets are deterministic. The loader finds the checkou
 `causalrivers_saxony_512` is the fixed Saxony test set used by Tessera.
 
 
-### 7. Causal-Benchmarks Integration
+### Causal-Benchmarks Integration
 
 The suite integrates with the [`causal-benchmarks`](https://github.com/) package
 (a sibling thesis project exposing ~190 causal-discovery benchmark datasets with
@@ -424,107 +397,10 @@ Notes:
 
 ---
 
-## §8. Survey: Installable Amortized Causal Discovery Methods
+## 🔎 Survey of Amortized Methods
 
-This section surveys the **amortized / end-to-end causal-discovery** literature
-(as reviewed in the accompanying thesis, Ch. 02-06) and records, for each
-method, whether it ships **publicly-installable code *and pretrained model
-weights*** so that zero-shot inference can be run without retraining. This is
-the relevant criterion for adding a method to a discovery *zoo*: training-only
-repositories or papers-without-code cannot be evaluated out of the box.
-
-A method is marked ✅ **installable** only if a user can run pretrained
-inference in a single forward pass. 🟡 means pretrained weights exist but are
-not pip-installable / non-Python / unconfirmed. ❌ means training-only or no
-public code. Methods already integrated into cd_zoo are tagged
-**(in cd_zoo)**.
-
-### A. Ready-to-run (pip / git-install + pretrained weights)
-
-| Method | Year | Task | Data | Install | Repo / weights |
-|:-------|:----|:-----|:-----|:--------|:----------------|
-| **AVICI** | 2022 | Structure | i.i.d. | `pip install avici` | [HF](https://huggingface.co/larslorch/avici) **(in cd_zoo)** |
-| **Causal Pretraining** | 2024 | Structure | TS | repo `Gideon-Stein/CausalPretraining` | weights in-repo **(in cd_zoo as `cp`)** |
-| **Arrow** | 2026 | Structure | i.i.d. | `pip install git+https://github.com/ryan-thompson/arrowfm` | [repo](https://github.com/ryan-thompson/arrowfm) (HF auto-fetch) **(in cd_zoo)** |
-| **CDFM** | 2026 | Structure | i.i.d. | `pip install cdfm-base` | [repo](https://github.com/DMIRLAB-Group/CDFM) · [HF](https://huggingface.co/DMIRLAB/CDFM) **(in cd_zoo)** |
-| **FoundCause** | 2026 | Structure (+ confounders) | i.i.d. | repo `amazon-science/foundcause` | GitHub release `checkpoint-2026-11` **(in cd_zoo)** |
-| **TabCausal** | 2026 | Structure | i.i.d. | repo `LAMDA-Tabular/TabCausal` | `checkpoints/` · [HF](https://huggingface.co/LAMDA-Tabular/TabCausal) **(in cd_zoo)** |
-| **TCD-DL** | 2025 | Structure (ancestors) | i.i.d. | repo `snu-mllab/Targeted-Cause-Discovery` | `ckpt/` + `inference.py` |
-| **CauScale** | 2026 | Structure (≤1000 nodes) | i.i.d. | repo `OpenCausaLab/CauScale` | [HF](https://huggingface.co/OpenCausaLab/causcale-model) weights **(in cd_zoo)** |
-| **LCM** | 2026 | Structure | TS | repo `kougioulis/LCM` | pre-trained weights + `pip install` **(in cd_zoo)** |
-| **SDCI** | 2025 | Structure | TS | repo `charlio23/SDCI` | model + scripts (ICML'25) **(in cd_zoo)** |
-| **CausalPFN** | 2025 | **Effect** | i.i.d. | `pip install causalpfn` | [repo](https://github.com/vdblm/CausalPFN) · [HF](https://huggingface.co/vdblm/causalpfn) |
-| **CC-PFN** | 2026 | **Effect** (continuous tx) | i.i.d. | repo `layer6ai-labs/CCPFN-inference` | weights + HF + pip |
-
-> **Note on AVICI's data regime.** AVICI (Lorch et al., 2022) is an **i.i.d.**
-> cross-sectional structure-discovery method (each dataset is an `(n × d)` sample
-> matrix → DAG), *not* a time-series method, despite some secondary sources
-> mislabeling it. It is already integrated in cd_zoo as the `avici` method.
-
-### B. Pretrained weights exist, but not cleanly pip-installable
-
-| Method | Year | Task | Data | Repo | Caveat |
-|:-------|:----|:-----|:-----|:-----|:-------|
-| **DAG-EQ** (Li) | 2020 | Structure | i.i.d. | `lihebi/DAG-EQ` | pre-trained `.bson` for d=10..400, but **Julia/Flux** (no pip) |
-| **SEA** (Wu) | 2024 | Structure | i.i.d. | `rmwu/sea-reproduce` | 3 `.ckpt` + `inference.py`, but pinned `torch==1.13`/`lightning==1.9` (own env); shell/argparse API; runs classical algos on subsets |
-| **SLdisco** (Petersen) | 2023 | Structure | i.i.d. | `annennenne/sldisco` | 21 `.h5` weights, but **no inference code** (weights + pre-computed GES outputs only); all models fixed **N=6** nodes; TF/Keras `.h5` |
-| **do-PFN** | 2025 | Effect | i.i.d. | `jr2021/Do-PFN` | code + `.pkl` training data; pretrained weights unconfirmed |
-| **Javurek CSA-PFN** | 2026 | Effect (sensitivity) | i.i.d. | HF `arunkatika/csa-pfn-msm` | weights on HF, no PyPI package |
-| **CausalTimePrior** | 2026 | — (data generator) | TS | `thummd/CausalTimePrior` | prior/data sampler, not a pretrained model |
-
-### C. Code released, but training-only (no pretrained weights)
-
-| Method | Year | Task | Data | Repo | Note |
-|:-------|:----|:-----|:-----|:-----|:-----|
-| **ACD** (Löwe) | 2022 | Structure | TS | `loeweX/AmortizedCausalDiscovery` | training + data generators, no weights |
-| **NRI** (Kipf) | 2018 | Structure | TS | `ethanfetaya/NRI` | training-only; needs PyTorch 0.2 / Py2.7 |
-| **TD2C** (Paldino) | 2025 | Structure (lagged, pairwise) | TS | `gmpal/TD2C-PP` | weights not available, needs retraining: MIT code + generator, no trained classifier (random forest over MI descriptors; ~15 core-h to rebuild with the paper's settings) |
-| **Lopez-Paz** | 2015 | Structure (pairwise) | i.i.d. | `lopezpaz/causation_learning_theory` | training code + LaTeX, no weights |
-| **CausalFM** (Ma) | 2025 | Effect | i.i.d. | `yccm/CausalFM-toolkit` | `from_pretrained` expects local `.pth`; none distributed |
-
-### D. No public code / code not found
-
-The following reviewed methods had **no installable public release** at the time
-of writing: **CSIvA** (Ke 2022), **Dhir 2025** (meta-learning Bayesian), **SiCL**
-(Zhang 2025), **DAG-FM** (Chen 2026), **Sypniewski 2025**, **TabOrder** (Xu
-2026), **CInA** (Zhang 2023), **Mahajan 2026**, **TabPFN-CFM** (Zhu 2026, GSK
-industry), **Bellot 2026**, and **PTCD** (Ouyang 2026). **PTCD** is confirmed to
-have **no public code or weights** — its only code link is an anonymous
-peer-review repo (`anonymous.4open.science/r/PTCD-D4E3`); the paper was
-"Submitted to" (not accepted at) NeurIPS 2026, and the prominent
-`yiming-l21/PTCD` / `zjutangk/PTCD` GitHub repos are unrelated namesake
-collisions. A few further candidates remain with *unverified* weight status
-(Reuter `ArikReuter/Graphs4CausalFoundationModels`; MACE-TNP `ACEsuit/mace`;
-Thumm PFN `thummd/continuous-time-causal-pfn`; ACTIVA/CIR-ACTIVA
-`sa-and/cir-activa`). **DCD-PFN** (Guan 2026, arXiv:2606.21212) has no public
-code; the same group's `GuanZhengkang/StablePFN` (KDD'26), previously listed
-here as DCD-PFN, is a stable-*prediction* model whose checkpoints are regressors
-that score the Markov boundary of a single target, not a graph-discovery model.
-
-### Takeaways
-
-- **12** of the ~40 reviewed amortized methods are ready to run out of the box
-  with pretrained weights; of these, **9 are already in cd_zoo** (AVICI, Causal
-  Pretraining, LCM, SDCI, CDFM, Arrow, TabCausal, FoundCause, CauScale); the
-  remaining structure method, TCD-DL, predicts the ancestors of a target rather
-  than a graph.
-- The recent (2025–2026) PFN wave has markedly improved code/weight releases
-  compared with the early methods (Lopez-Paz 2015, NRI 2018, ACD 2022), which
-  shipped training code only.
-- The i.i.d. structure-discovery ecosystem is far richer than the time-series
-  one: the installable **time-series** structure methods LCM and SDCI are now in
-  cd_zoo (alongside the in-zoo Causal Pretraining). The time-series amortized
-  field is effectively exhausted: every TS structure-discovery method with
-  pretrained weights (CP, LCM, SDCI) is already integrated; the only remaining
-  candidate, **PTCD** (Ouyang 2026, scales to 40 nodes, 0.85 AUROC on
-  CausalRivers), has **no released code or weights** (anonymous peer-review repo
-  only), and **ACD** (Löwe 2022) and **TD2C** (Paldino 2025) are training-only. A handful of i.i.d.
-  structure methods with weights remain non-integrable for hard reasons: **DAG-EQ**
-  (Julia/Flux), **SLdisco** (no inference code, fixed N=6), **SEA** (torch 1.13
-  pin, own env).
-- Effect-estimation methods (CausalPFN, CC-PFN) are pip-installable but
-  target **treatment-effect** estimation, not graph structure, and so are not
-  direct cd_zoo candidates.
+[`docs/amortized_survey.md`](docs/amortized_survey.md) records which amortized causal-discovery
+methods ship installable code and pretrained weights, and which of them are in cd_zoo.
 
 ---
 
@@ -542,7 +418,7 @@ We welcome contributions to the Causal Discovery Zoo! Here's how you can help:
 2. Implement the standard interface: `def run_your_method(data_sample, cfg)`
 3. Add a configuration file in `config/method/your_method.yaml`
 4. Update method loader in `tools/method_loader.py.`
-5. Add to the test script and validate good performance on the linear systems
+5. Register it in `SPECS` in `validate_methods.py` and check that `uv run python validate_methods.py --methods your_method` passes
 6. Extend the documentation
 
 
@@ -1147,6 +1023,41 @@ DAGMA (DAGs via M-matrices and a Log-Determinant acyclicity characterization) [B
     - `loss_type` (default `l2` for continuous data; use `logistic` for binary)
     - `lambda1` (default `0.02`, the L1 sparsity penalty)
     - `w_threshold` (default `0.0`; if >0, hard-threshold small weights before scoring)
+
+-----
+
+
+## NOTEARS (i.i.d.)
+
+NOTEARS [Zheng et al. 2018] learns a linear SEM with a least-squares loss and an L1 penalty under the smooth acyclicity constraint `h(W) = tr(exp(W∘W)) − d = 0`, solved by an augmented Lagrangian.
+
+**Implementation**: the causalnex 0.12.1 implementation vendored in `methods/causalnex_structure` (same code base as DYNOTEARS), via `from_numpy_lasso(X, beta=lambda1)` (`from_numpy` if `lambda1 = 0`). Edge weights are `W[cause, effect]`, so `|W|` is **transposed** to `[effect, cause]`; the diagonal is zeroed. NOTEARS is known to exploit marginal-variance ordering (Reisach et al. 2021); `standardize=True` gives the scale-free variant.
+
+**Output**: single summary graph `[effect, cause]` (no lags, no separate instantaneous channel).
+
+**HPS**:
+
+    - `lambda1` (default `0.1`, L1 penalty; `0` = unpenalised NOTEARS)
+    - `max_iter` (default `100`), `h_tol` (default `1e-8`)
+    - `w_threshold` (default `0.0`; >0 prunes small weights before scoring)
+    - `standardize` (default `False`)
+
+-----
+
+
+## Unrolled (any i.i.d. method on time series)
+
+`unrolled` runs any i.i.d. method on a time series. The series is turned into a window matrix whose columns are the variables at offsets `t, t−1, …, t−L` (`T − L` rows, `D·(L+1)` columns), the base method is run on it, and its graph is read back: edges `X_{j,t−l} → X_{i,t}` become `lagged[i, j, l−1]` and edges `X_{j,t} → X_{i,t}` the instantaneous graph. Edges into lagged columns or backwards in time are discarded. Rows overlap and the series is autocorrelated, so the i.i.d. assumption of the base method is violated by design.
+
+**Output**: lagged graph `[effect, cause, lag]` and, with `instantaneous=True`, the instantaneous graph.
+
+**HPS**:
+
+    - `base`: the wrapped i.i.d. method (avici, arrow, cdfm, tabcausal, foundcause, causcale, lingam, ica_lingam, pc, ges, dagma, notears)
+    - `max_lag` (default `3`)
+    - `standardize` (default `True`; z-score every unrolled column)
+    - `instantaneous` (default `True`)
+    - `base_cfg`: overrides for the base method's own config
 
 -----
 

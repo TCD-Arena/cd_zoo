@@ -61,7 +61,7 @@ def load_single_samples(cfg):
         test_labels = test_labels[cfg.only_single_sample_index : cfg.only_single_sample_index + 1]
 
     test_data = [
-        pd.read_csv(cfg.data_path + sample, index_col=0).T for sample in test_data
+        pd.read_csv(cfg.data_path + sample, index_col=0) for sample in test_data  # (time, vars)
     ]
     test_labels = [
         pd.read_csv(cfg.data_path + sample, index_col=0).astype(bool).values
@@ -97,7 +97,7 @@ def load_joint_samples(cfg, index_col="datetime"):
     )
     X = []
     for sample in Y:
-        X.append(data[[str(m[1]) for m in sample.columns]].T)
+        X.append(data[[str(m[1]) for m in sample.columns]])  # (time, vars)
     return X, Y
 
 

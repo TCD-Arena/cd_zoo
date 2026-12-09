@@ -38,16 +38,16 @@ def main(cfg: DictConfig):
     
     test_data = basic_preprocess(test_data, cfg.data_preprocess)
     
-    y_lagged, y_instant = benchmarking(test_data, cfg, cd_method)
+    y_lagged, _ = benchmarking(test_data, cfg, cd_method)
 
     if test_labels[0].ndim == 2 and y_lagged[0].ndim == 3:
-        # reduce lag dimension according so config
+        # reduce the lag dimension as set in the config (max or mean)
         y_lagged = np.array([summary_transform(x, cfg) for x in y_lagged])
         
 
     test_labels = np.array(test_labels)
     
-    out = score(test_labels,y_lagged, cfg)
+    out = score(test_labels, y_lagged, verbose=cfg.verbose, per_sample_metrics=cfg.per_sample_metrics)
     print(out)
 
 
