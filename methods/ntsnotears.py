@@ -50,9 +50,9 @@ def run_ntsnotears(data_sample, cfg):
         X = data_sample
         scaler = preprocessing.StandardScaler().fit(X)
         normalized_X = scaler.transform(X)
-        #Transformed to warning from assert of original.
-        if (normalized_X.std(axis=0).round(decimals=3) == 1).all():  # make sure all the variances are (very close to) 1
-            print("Warning: Normalized features have zero variance.")
+        # Upstream asserts unit variance after scaling; a constant series breaks it, so warn instead.
+        if not (normalized_X.std(axis=0).round(decimals=3) == 1).all():
+            print("Warning: some normalized features do not have unit variance (constant series?).")
         # CPU only (as upstream). Do not set CUDA_VISIBLE_DEVICES here: that would
         # hide the GPU from every other method run in the same process.
         device = torch.device('cpu')
@@ -72,5 +72,5 @@ def run_ntsnotears(data_sample, cfg):
         return out[:,:,1:], out[:,:, 0]
     except Exception as e:
         print(e)
-        pred = np.zeros((data_sample.shape[1], data_sample.shape[1], cfg.max_lag))
+        pred = np.zeros((N, N, cfg.max_lag + 1))
         return pred[:, :, 1:], pred[:, :, 0]

@@ -23,6 +23,8 @@ def orient_instantaneous(instant, graph):
 
 def run_pcmciplus(data_sample, cfg):
     c_test = instantiate(cfg.ci_test)
+    # cd_zoo convention: ndarray is (vars, time), DataFrame is (time, vars).
+    n_vars = data_sample.shape[1] if isinstance(data_sample, pd.DataFrame) else data_sample.shape[0]
 
     try:
         if isinstance(data_sample, pd.DataFrame):
@@ -72,6 +74,4 @@ def run_pcmciplus(data_sample, cfg):
 
     except Exception as e:
         print("Error in PCMCI+: ", e)
-        zero_pred =  np.zeros((data_sample.shape[0], data_sample.shape[0], cfg.max_lag))
-        print(zero_pred.shape)
-        return zero_pred, np.zeros((data_sample.shape[0], data_sample.shape[0]))
+        return np.zeros((n_vars, n_vars, cfg.max_lag)), np.zeros((n_vars, n_vars))

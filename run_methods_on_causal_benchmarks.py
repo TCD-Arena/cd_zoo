@@ -85,7 +85,7 @@ def main(cfg: DictConfig):
     for ds in usable:
         groups[ds.n_nodes].append(ds)
 
-    results = []
+    results, predictions = [], {}
     for n, grp in sorted(groups.items()):
         samples = [ds.data for ds in grp]                      # DataFrame T x N
         if cfg.restrict_to_n_steps > 0:
@@ -95,6 +95,7 @@ def main(cfg: DictConfig):
 
         print(f"N={n}: {len(grp)} datasets, T={samples[0].shape[0]}")
         lagged_preds, instant_preds = benchmarking(samples, cfg, cd_method)
+        predictions[n] = (lagged_preds, instant_preds)
 
         out = score(
             labels,
@@ -113,8 +114,11 @@ def main(cfg: DictConfig):
 
     # ---- save ------------------------------------------------------------- #
     run_id = "_".join([cfg.dataset] + [f"{k}={v}" for k, v in sorted(dataset_kwargs.items())])
-    p = (Path(cfg.save_path) / "causal_benchmarks" / run_id
-         / cfg.method.name / "best_run")
+    # one folder per run (run_name = Hydra job number), so runs that differ only in
+    # method settings do not overwrite each other; config.yaml records the settings
+    p = (Path(cfg.save_path) / "causal_benchmarks" / run_id / cfg.method.name
+         / (str(cfg.run_name if cfg.run_name is not None else 0)
+            + datetime.datetime.now().strftime("_%Y-%m-%d_%H-%M-%S-%f")))
     p.mkdir(parents=True, exist_ok=True)
 
     run_time = datetime.datetime.now() - start
@@ -125,7 +129,9 @@ def main(cfg: DictConfig):
     with open(p / "config.yaml", "w") as f:
         OmegaConf.save(cfg, f)
     if cfg.save_predictions:
-        pickle.dump(lagged_preds, open(p / "preds.p", "wb"))
+        # {n_nodes: (lagged, instant)} for every node-count group
+        with open(p / "preds.p", "wb") as f:
+            pickle.dump(predictions, f)
 
     print(f"Saved results to: {p}")
     print("Done", datetime.datetime.now() - start)

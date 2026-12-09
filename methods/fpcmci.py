@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 from causalflow.causal_discovery.FPCMCI import FPCMCI
 from causalflow.causal_discovery.tigramite.independence_tests.parcorr import ParCorr as CIParCorr
 from causalflow.causal_discovery.tigramite.independence_tests.robust_parcorr import RobustParCorr   
@@ -9,6 +10,9 @@ from causalflow.CPrinter import CPLevel
 ## Adapted from https://github.com/lcastri/causalflow/tree/main/causalflow
 
 def run_fpcmci(data_sample,cfg):
+    # cd_zoo convention: ndarray is (vars, time), DataFrame is (time, vars).
+    if isinstance(data_sample, pd.DataFrame):
+        data_sample = data_sample.to_numpy().T
     n_vars = data_sample.shape[0]
     
     if cfg.ci_test == "parcorr":

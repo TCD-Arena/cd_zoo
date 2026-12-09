@@ -104,7 +104,7 @@ for data_path in data_release/*/; do
             cmd4=" method.max_lag=3"
         fi
 
-        if [[ "$method" == *"physical "* ||  "$method" == *"cp"* ]]; then
+        if [[ "$method" == "cp"* ]]; then  # CP has a fixed max_lag of 3
             echo "$cmd$method $cmd2$folder_name $cmd3"
             eval "$cmd$method $cmd2$folder_name $cmd3"
         else
