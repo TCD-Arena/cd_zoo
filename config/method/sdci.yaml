@@ -1,2 +1,2 @@
 name: sdci
-cache_dir: cd_zoo/methods/sdci_weights
+cache_dir: methods/sdci_weights

@@ -128,9 +128,7 @@ cd_zoo/
 ├── validate_methods.py               # Behavioural validation of every method
 ├── validation_results/               # Latest validation output
 ├── docs/amortized_survey.md         # Survey of installable amortized methods
-├── envs/                             # Conda environments
-│   ├── cd_zoo_cdmi.yml               # CDMI
-│   └── cd_zoo_basic.yaml, cd_zoo_torch.yaml # superseded by the uv environment
+├── envs/cd_zoo_cdmi.yml              # Conda environment for CDMI (not in the uv environment)
 ├── scripts/                          # Scripts used throughout the TCD-Arena experiments
 │   ├── execute_nl_ci_tests.sh        # Test nonlinear CI tests
 │   └── run_all_methods_on_data_release.sh # Run all methods on a TCD-Arena data release
@@ -157,13 +155,13 @@ LCM's pytorch-lightning 2.0.8), `jax<0.6` (dm-haiku in AVICI) and `pyarrow 11` (
 `pyarrow.plasma`). LCM, Arrow and TabCausal are installed from pinned git commits.
 NOTEARS and DYNOTEARS use code vendored from causalnex 0.12.1 (`methods/causalnex_structure`,
 Apache-2.0), because causalnex pins numpy<1.24 and pandas<2. Pretrained checkpoints are
-downloaded on first use into `methods/<method>_weights/` (git-ignored).
+downloaded on first use into `methods/<method>_weights/` (CP: `methods/cp_models/pretrained_weights/`;
+all git-ignored). Weight and cache paths in `config/method/*.yaml` are relative to the cd_zoo
+root, so the scripts work from any directory.
 
 ### Method-Specific Environments
 CDMI and FPCMCI are not part of the uv environment. For FPCMCI, follow the instructions at
-https://github.com/lcastri/causalflow; for CDMI use `envs/cd_zoo_cdmi.yml`. The older conda
-environments (`envs/cd_zoo_basic.yaml`, `envs/cd_zoo_torch.yaml`) are superseded by the uv
-environment.
+https://github.com/lcastri/causalflow; for CDMI use `envs/cd_zoo_cdmi.yml`.
 
 ### Validating methods
 
@@ -384,6 +382,9 @@ python run_methods_on_causal_benchmarks.py --multirun \
 Notes:
 - `dataset_kwargs` are passed to the entry's loader (add keys with `+dataset_kwargs.<key>=...`);
   they are part of the results folder name.
+- Results go to `causal_benchmarks_results/causal_benchmarks/<dataset>[_<kwargs>]/<method>/<job>_<timestamp>/`
+  (`scoring.csv`, `config.yaml`, and with `save_predictions=true` a `preds.p` holding
+  `{n_nodes: (lagged, instant)}`).
 - `remove_self_loops=true` drops the diagonal from labels and predictions before scoring.
 - Lagged predictions are collapsed to the summary graph with the max over lags (`SG_max`).
 - cd_zoo methods are **time-series** methods; point the script at time-series
@@ -691,12 +692,16 @@ A Direct mapping from Time series to Window causal graph that is learned in a su
 A direct mapping from Time Series (TS) to a Causal Graph learned via supervised learning on massive synthetic datasets. Parameterized by a neural network (e.g., Transformer).
 $$ f(\mathbf{X}_{t-p:t}) \rightarrow \mathbf{A} \in [0,1]^{d \times d} $$
 
+**Weights**: both pretrained checkpoints (5 variables, 3 lags) are downloaded on first use from the
+`CausalRivers/experiments` release (`cp_models.zip`, 67 MB; checked against SHA-256) into
+`methods/cp_models/pretrained_weights/`. Series with more than 5 variables get a zero prediction.
+
 
 **HPS**: 
 
     - batch_size: Batch size (only relevant for very long time series)
     - architecture: 'transformer' or unidirectional architecture
-    - weight_path: Path to pretrained model weights
+    - weight_path: Directory of the pretrained weights (relative to the cd_zoo root)
     - batch_aggregation: How to aggregate causal estimations over batch dimension (e.g., 'mean', only relevant if time series is longer than 600)
 
 
@@ -900,7 +905,7 @@ LCM (Large Causal Models) [Kougioulis et al. 2026] is an **amortized** temporal-
 
 **Implementation**: wraps `lcm_pytorch` (pip-installable from GitHub). The 2.5M-parameter checkpoint is downloaded from Google Drive on first use and **cached at module level**. The model ingests a standardized time series and a lagged cross-correlation feature, and emits a lagged adjacency `pred[effect, cause, lag]`. The lag axis is **flipped** (`np.flip(axis=2)`) because the model emits lags in descending order (index 0 = highest lag) whereas cd_zoo expects ascending order (index 0 = lag 1) — identical to the convention used by the `cp` method. Orientation matches cd_zoo directly (**no transpose**). Self-loops are zeroed per lag slice. Supports up to 12 variables, 3 lags and 500 timesteps.
 
-**Installation**: installed by `uv sync` (`lcm-pytorch`, pinned git commit of `kougioulis/LCM`). The checkpoint (~40 MB) is downloaded with `gdown` on first use and cached under `cd_zoo/methods/lcm_weights/`.
+**Installation**: installed by `uv sync` (`lcm-pytorch`, pinned git commit of `kougioulis/LCM`). The checkpoint (~40 MB) is downloaded with `gdown` on first use and cached under `methods/lcm_weights/`.
 
 **Output**: lagged adjacency `pred[effect, cause, lag]` (no separate instantaneous channel).
 
@@ -919,7 +924,7 @@ SDCI (Causal Discovery from Conditionally Stationary Time Series) [Balsells-Roda
 
   The checkpoint was trained on 2-D particle simulations with 4 features per node (`[x, y, vx, vy]`) over 80 timesteps. 1-D benchmark series are expanded to 4 features via discrete derivatives (position / velocity / acceleration / jerk), each normalised to `[-1, 1]`, and truncated to 80 steps — an **out-of-distribution** setting, so absolute accuracy on arbitrary benchmarks is expected to be modest. Edge probabilities are aggregated over regime states (max) to `[effect, cause]` (receiver = effect, sender = cause), matching cd_zoo's convention directly (**no transpose**).
 
-**Installation**: no pip package; the model code is vendored in `methods/sdci.py`. Requires `torch` + `gdown`. The checkpoint (~4 MB) is cached under `cd_zoo/methods/sdci_weights/`.
+**Installation**: no pip package; the model code is vendored in `methods/sdci.py`. Requires `torch` + `gdown`. The checkpoint (~4 MB) is cached under `methods/sdci_weights/`.
 
 **Output**: single summary graph `[effect, cause]` (no lags, no separate instantaneous channel).
 

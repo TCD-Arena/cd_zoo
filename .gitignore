@@ -13,15 +13,13 @@ __pycache__/
 # Auto-downloaded pretrained weights (not bundled; fetched on first use)
 methods/lcm_weights/
 methods/sdci_weights/
+methods/cp_models/pretrained_weights/
 methods/foundcause_weights/
 methods/causcale_weights/
 
 # Hugging Face model cache (e.g. AVICI), fetched on first use
 cache/
 
-# Nested download artifact (duplicate weight folders created when a wrapper
-# resolves its cache_dir relative to the parent directory)
-cd_zoo/
 
 # uv environment
 .venv/

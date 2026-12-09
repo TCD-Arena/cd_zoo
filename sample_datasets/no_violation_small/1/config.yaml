@@ -2,7 +2,7 @@ seed: 99
 output_dir: "/path/to/output_dir/"
 name: no_violation_small
 run_name: ${hydra:job.num}
-n_samples: 100
+n_samples: 20  # bundled sample: first 20 of the 100 generated samples
 n_vars: 5
 nonlinear_proba: 0.0
 nonstationary_change: 0.0

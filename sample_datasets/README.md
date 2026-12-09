@@ -10,9 +10,9 @@ sampled linear VAR process in all format cases.
 
 | Folder | Format | Loader | X shape | Notes |
 |--------|--------|--------|---------|-------|
-| `split_format/` | 10× CSV pairs (`_data.csv` + `_label.csv`) | `load_single_samples` (`example_run.py`) | (5000, 5) per file | rows=timesteps, cols=vars; label is (5,5) `[Effect, Cause]` |
-| `joint_format/` | `data.csv` + `labels.p` | `load_joint_samples` (`example_run.py`) | (5000, 50) | same data, concatenated |
-| `no_violation_small/` | 10 regime subdirs (`0/`..`9/`) of `.npy` | `load_numpy_ds` (`benchmark.py`) | (100, 5, 250) | CausalRivers generator; stationary (no change points) |
+| `split_format/` | 10× CSV pairs (`_data.csv` + `_label.csv`) | `load_single_samples` (`example_run.py`) | (1000, 5) per file | rows=timesteps, cols=vars; label is (5,5) `[Effect, Cause]` |
+| `joint_format/` | `data.csv` + `labels.p` | `load_joint_samples` (`example_run.py`) | (1000, 50) | same data, concatenated |
+| `no_violation_small/` | 2 regime subdirs (`0/`, `1/`) of `.npy` | `load_numpy_ds` (`benchmark.py`) | (20, 5, 250) / (20, 5, 1000) | CausalRivers generator; stationary (no change points) |
 
 Run e.g.:
 ```bash

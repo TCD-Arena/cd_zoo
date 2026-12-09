@@ -231,36 +231,16 @@ REFERENCES = {"lcm": reference_lcm}
 # Running methods                                                             #
 # --------------------------------------------------------------------------- #
 
-def _resolve_paths(method):
-    # weight/cache paths are written relative to the repo's parent ("cd_zoo/methods/...");
-    # resolve them against this checkout so the script runs from anywhere
-    for key in ("weight_path", "cache_dir"):
-        val = method.get(key)
-        if isinstance(val, str) and val.startswith("cd_zoo/"):
-            method[key] = os.path.join(ROOT, val[len("cd_zoo/"):])
-            if val.endswith("/"):
-                method[key] += "/"
-
-
 def method_cfg(name, spec=None):
     """Compose the method config exactly as the hydra entry points do (resolves ${ci_test})."""
     from hydra import compose, initialize_config_dir
-    from omegaconf import OmegaConf
 
     spec = spec or {}
     config = spec.get("config", name)
     overrides = [f"method={config}"] + [f"method.{o}" for o in spec.get("overrides", [])]
     with initialize_config_dir(config_dir=os.path.join(ROOT, "config"), version_base=None):
         cfg = compose(config_name="predict_causal_benchmarks", overrides=overrides)
-    method = cfg.method
-    _resolve_paths(method)
-    if config == "unrolled":  # the wrapper loads the base's yaml itself: resolve its paths too
-        base = OmegaConf.load(os.path.join(ROOT, "config", "method", f"{method.base}.yaml"))
-        base = OmegaConf.merge(base, method.get("base_cfg") or {})
-        _resolve_paths(base)
-        OmegaConf.set_struct(method, False)
-        method.base_cfg = base
-    return method
+    return cfg.method
 
 
 def run(fn, cfg, X):

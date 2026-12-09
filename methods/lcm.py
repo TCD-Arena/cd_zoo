@@ -1,6 +1,8 @@
 import os
 
 import numpy as np
+
+from tools.paths import resolve_repo_path
 import torch
 
 from lcm_pytorch.modules.lcm_module import LCMModule
@@ -34,7 +36,7 @@ _MODEL_CACHE = {}
 
 
 def _checkpoint_path(cfg):
-    cache_dir = getattr(cfg, "cache_dir", "cd_zoo/methods/lcm_weights")
+    cache_dir = resolve_repo_path(getattr(cfg, "cache_dir", "methods/lcm_weights"))
     size = getattr(cfg, "model_size", "2.5M")
     return os.path.join(cache_dir, f"LCM_{size}.ckpt"), cache_dir, size
 
@@ -92,7 +94,7 @@ def run_lcm(data_sample, cfg):
         ``(n_vars, T)`` (cd_zoo convention).
     cfg : OmegaConf
         ``model_size`` (one of ``2.5M/9.4M/12.2M/24M``, default ``2.5M``) and
-        ``cache_dir`` (default ``cd_zoo/methods/lcm_weights``).
+        ``cache_dir`` (default ``methods/lcm_weights``, relative to the cd_zoo root).
     """
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
     if isinstance(data_sample, np.ndarray):

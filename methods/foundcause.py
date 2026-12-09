@@ -24,6 +24,8 @@ import urllib.request
 
 import numpy as np
 
+from tools.paths import resolve_repo_path
+
 _CKPT_URL = ("https://github.com/amazon-science/foundcause/releases/download/"
              "checkpoint-2026-11/checkpoint.pt")
 _MODEL_CACHE = {}
@@ -43,7 +45,7 @@ def _get_model(cfg):
     import torch
     from methods.foundcause_src.foundcause import CausalDiscoveryTransformer, ModelConfig
 
-    cache_dir = getattr(cfg, "cache_dir", "cd_zoo/methods/foundcause_weights")
+    cache_dir = resolve_repo_path(getattr(cfg, "cache_dir", "methods/foundcause_weights"))
     path = os.path.join(cache_dir, "checkpoint.pt")
     device = _device(cfg)
     key = (path, str(device))

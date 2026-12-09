@@ -1,21 +1,56 @@
+import hashlib
+import os
+import urllib.request
+import zipfile
+
 import lightning.pytorch as pl
 import numpy as np
+import pandas as pd
 import torch
 
 from methods.cp_models.gru import gru
 from methods.cp_models.informer import transformer
-import pandas as pd
+from tools.paths import resolve_repo_path
 
-# Super stripped down version of the CP repo.
+# Inference-only version of Causal Pretraining (Stein et al. 2024,
+# https://github.com/Gideon-Stein/CausalPretraining).
 
+# The pretrained checkpoints are published in the CausalRivers experiments release
+# (the zip also holds fine-tuned weights, which are not extracted).
+_WEIGHTS_URL = "https://github.com/CausalRivers/experiments/releases/download/weights/cp_models.zip"
+_SHA256 = {
+    "transformer.ckpt": "dbba1004c2cd537cd2b28e57ed8c4dba6a3c14cb8106c78a9986895d5554689c",
+    "unidirectional.ckpt": "2e8ddbe5d16f5d66b5f135cde4da8b8674a0bfec165d684fc94cdaa2a0fe109f",
+}
 _MODEL_CACHE = {}
 
 
+def _download_weights(weight_dir):
+    """Fetch both pretrained checkpoints (zip of 67 MB) into weight_dir and verify them."""
+    os.makedirs(weight_dir, exist_ok=True)
+    zip_path = os.path.join(weight_dir, "cp_models.zip.part")
+    print(f"[CP] downloading pretrained weights -> {weight_dir}")
+    urllib.request.urlretrieve(_WEIGHTS_URL, zip_path)
+    try:
+        with zipfile.ZipFile(zip_path) as zf:
+            for name, sha in _SHA256.items():
+                data = zf.read(f"pretrained_weights/{name}")
+                if hashlib.sha256(data).hexdigest() != sha:
+                    raise RuntimeError(f"[CP] checksum mismatch for {name}")
+                with open(os.path.join(weight_dir, name), "wb") as f:
+                    f.write(data)
+    finally:
+        os.remove(zip_path)
+
+
 def _get_model(cfg, device):
-    key = (cfg.weight_path, cfg.architecture, device)
+    weight_dir = resolve_repo_path(cfg.weight_path)
+    path = os.path.join(weight_dir, cfg.architecture + ".ckpt")
+    key = (path, device)
     if key not in _MODEL_CACHE:
-        model = Architecture_PL.load_from_checkpoint(
-            cfg.weight_path + cfg.architecture + ".ckpt", weights_only=False)  # own checkpoint
+        if not os.path.exists(path) and cfg.architecture + ".ckpt" in _SHA256:
+            _download_weights(weight_dir)
+        model = Architecture_PL.load_from_checkpoint(path, weights_only=False)  # own checkpoint
         _MODEL_CACHE[key] = model.model.eval().to(device)
     return _MODEL_CACHE[key]
 

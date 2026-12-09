@@ -34,6 +34,8 @@ import subprocess
 
 import numpy as np
 
+from tools.paths import resolve_repo_path
+
 _REPO = "https://github.com/OpenCausaLab/CauScale"
 _COMMIT = "9d4766bbe5efd118f9ae696545956e89ca8e4e4d"
 _HF_REPO = "OpenCausaLab/causcale-model"
@@ -69,7 +71,7 @@ def _get_model(cfg):
     import torch.nn as nn
     from huggingface_hub import hf_hub_download
 
-    cache_dir = getattr(cfg, "cache_dir", "cd_zoo/methods/causcale_weights")
+    cache_dir = resolve_repo_path(getattr(cfg, "cache_dir", "methods/causcale_weights"))
     which = getattr(cfg, "checkpoint", "synthetic")
     device = getattr(cfg, "device", None)
     if device in (None, "auto"):

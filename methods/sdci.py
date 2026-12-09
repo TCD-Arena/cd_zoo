@@ -18,6 +18,8 @@ encoders, which are not used) is avoided entirely.
 import os
 
 import numpy as np
+
+from tools.paths import resolve_repo_path
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -163,7 +165,7 @@ _MODEL_CACHE = {}
 
 
 def _checkpoint_path(cfg):
-    cache_dir = getattr(cfg, "cache_dir", "cd_zoo/methods/sdci_weights")
+    cache_dir = resolve_repo_path(getattr(cfg, "cache_dir", "methods/sdci_weights"))
     return os.path.join(cache_dir, _CKPT_NAME), cache_dir
 
 
@@ -247,7 +249,7 @@ def run_sdci(data_sample, cfg):
         Time series.  DataFrame is ``(T, n_vars)``; ndarray is
         ``(n_vars, T)`` (cd_zoo convention).
     cfg : OmegaConf
-        ``cache_dir`` (default ``cd_zoo/methods/sdci_weights``).
+        ``cache_dir`` (default ``methods/sdci_weights``, relative to the cd_zoo root).
     """
     if isinstance(data_sample, np.ndarray):
         X = data_sample.T
