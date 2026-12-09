@@ -35,7 +35,7 @@ def run_arrow(data_sample, cfg):
     order — so a high ``p_hat[i,j]`` means ``i`` causes ``j``.
     cd_zoo scores in ``[effect, cause]`` orientation, so the prediction is
     **transposed** (``.T``) before scoring.
-    (Verified empirically on the iid_nongaussian test set with known random
+    (Verified empirically on linear SCMs with uniform noise and known random
     DAGs: transposed gives AUROC 1.000 on every sample; as-is gives ~0.25,
     i.e. worse than chance — the signature of a transposition error. The
     ``decode_dag`` decoder uses the same ``[cause, effect]`` indexing:

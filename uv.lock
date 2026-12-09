@@ -376,6 +376,7 @@ requires-dist = [
     { name = "pandas", specifier = ">=2.0" },
     { name = "pandas", marker = "extra == 'sergio'", specifier = "<3" },
     { name = "pgmpy", specifier = ">=1.0" },
+    { name = "pre-commit", marker = "extra == 'dev'" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0" },
     { name = "rpy2", marker = "extra == 'bnlearn-gaussian'" },
     { name = "ruff", marker = "extra == 'dev'" },
