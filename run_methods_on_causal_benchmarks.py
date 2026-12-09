@@ -97,11 +97,17 @@ def main(cfg: DictConfig):
         lagged_preds, instant_preds = benchmarking(samples, cfg, cd_method)
         predictions[n] = (lagged_preds, instant_preds)
 
+        # The ground truth is a summary graph, which includes same-time links: put the
+        # instantaneous prediction in front of the lags as lag 0, so the summary score
+        # (max over lags) counts it.
+        preds = lagged_preds
+        if cfg.include_instantaneous and isinstance(instant_preds, np.ndarray) and lagged_preds.ndim == 4:
+            preds = np.concatenate([instant_preds[..., None], lagged_preds], axis=3)
+
         out = score(
             labels,
-            lagged_preds,
+            preds,
             instant_labs=None,                       # causal-benchmarks GT is summary-only
-            instant_preds=instant_preds,
             remove_autoregressive_for_lagged=cfg.remove_self_loops,
             verbose=cfg.verbose,
             per_sample_metrics=cfg.per_sample_metrics,

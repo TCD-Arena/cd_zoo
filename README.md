@@ -387,6 +387,8 @@ Notes:
   `{n_nodes: (lagged, instant)}`).
 - `remove_self_loops=true` drops the diagonal from labels and predictions before scoring.
 - Lagged predictions are collapsed to the summary graph with the max over lags (`SG_max`).
+  A method's instantaneous prediction counts as lag 0 (`include_instantaneous=true`, the
+  default), since the summary ground truth includes same-time links.
 - cd_zoo methods are **time-series** methods; point the script at time-series
   entries (`causal_benchmarks.list_datasets()` with `domain == "timeseries"`).
 - The script groups datasets by node count, so collections with variable *N*
