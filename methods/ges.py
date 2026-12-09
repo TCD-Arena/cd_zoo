@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 from causallearn.search.ScoreBased.GES import ges
 
 # GES returns a causal-learn CPDAG (GeneralGraph) with the same endpoint

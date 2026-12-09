@@ -25,7 +25,6 @@ from __future__ import annotations
 
 import datetime
 import signal
-import sys
 import traceback
 from collections import defaultdict
 from pathlib import Path

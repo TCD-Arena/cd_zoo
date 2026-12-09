@@ -25,7 +25,7 @@ def load_cd_method(method_name: str):
         "svarrfci": ("methods.svarrfci", "run_svarrfci"),
         "cp": ("methods.causal_pretraining", "run_causal_pretraining"),
         "fpcmci": ("methods.fpcmci", "run_fpcmci"),
-        # Additional but not used in the main study
+        # CausalRivers baselines, CDMI (separate environment) and SVAR-FCI
         "physical": ("methods.baseline_methods", "remove_edges_via_mean_values"),
         "combo": ("methods.baseline_methods", "combo_baseline"),
         "crosscorr": ("methods.baseline_methods", "cross_correlation_for_causal_discovery"),

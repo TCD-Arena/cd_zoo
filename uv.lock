@@ -465,7 +465,6 @@ dependencies = [
     { name = "tabcausal" },
     { name = "tigramite" },
     { name = "torch" },
-    { name = "torchmetrics" },
     { name = "tqdm" },
 ]
 
@@ -517,7 +516,6 @@ requires-dist = [
     { name = "tabcausal", git = "https://github.com/LAMDA-Tabular/TabCausal?rev=70d009c7fc10" },
     { name = "tigramite", specifier = "==5.2.10.1" },
     { name = "torch", specifier = ">=2.1" },
-    { name = "torchmetrics" },
     { name = "tqdm" },
 ]
 provides-extras = ["avici", "benchmarks"]

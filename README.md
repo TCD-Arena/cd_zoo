@@ -7,7 +7,7 @@ While this repo can be used in a standalone manner, if you want to work in the T
 ## 📑 Table of Contents
 - [Overview](#-overview)
 - [Methods Overview](#-causal-discovery-methods-overview)
-- - [Repository Structure](#-repository-structure)
+- [Repository Structure](#-repository-structure)
 - [Installation & Setup](#-installation--setup)
 - [Supported Data Formats](#-supported-data-formats)
 - [Quick Start](#-quick-start)
@@ -26,7 +26,7 @@ While this repo can be used in a standalone manner, if you want to work in the T
 This repository provides a unified framework for evaluating causal discovery algorithms. It focuses on **time-series** methods but also includes several **i.i.d.** (non-time-series) methods. It includes:
 
 1. **Unified Benchmarking Framework**: Standardized evaluation pipeline for causal discovery methods
-2. **29 Causal Discovery Methods**: Implementations and wrappers arround state-of-the-art algorithms to provide a consistent interface
+2. **33 Causal Discovery Methods**: Implementations and wrappers arround state-of-the-art algorithms to provide a consistent interface
 3. **Flexible Data Formats**: Support for multiple input/output formats (split, joint, TCD-Arena)
 4. **Hydra Configuration Management**: Easy experiment configuration and hyperparameter tuning
 5. **Comprehensive Evaluation Tools**: Multiple scoring metrics (F1, precision, recall, SHD, ROC-AUC)
@@ -101,7 +101,7 @@ Additional functionality can be found below.
 ## 📁 Repository Structure
 
 ```
-full_cd_zoo/
+cd_zoo/
 ├── benchmark.py                      # Main benchmarking script for TCD-Arena style evaluation
 ├── example_run.py                    # Example usage script for simple data formats
 ├── run_methods_on_causal_rivers.py   # Script for CausalRivers dataset (⚠️ Data not available.)
@@ -126,17 +126,21 @@ full_cd_zoo/
 │   └── helpers.py                    # Helper functions
 ├── sample_datasets/                  # Example datasets in different formats
 │   ├── split_format/                 # Per-sample file format
-│   └── joint_format/                 # Batch processing format
-│   └── no_violation_small/                 # TCD-Arena format
-├── envs/                             # Conda environment configuration files
-│   ├── cd_zoo.yml                    # Main environment
-│   ├── pcmci.yml, cdmi.yml, deep.yml # Method-specific environments
-│   └── base.yml, dyno.yml            # Additional environments
+│   ├── joint_format/                 # Batch processing format
+│   └── no_violation_small/           # TCD-Arena format
+├── pyproject.toml, uv.lock           # uv environment (all methods except CDMI and FPCMCI)
+├── validate_methods.py               # Behavioural validation of every method
+├── validation_results/               # Latest validation output
+├── envs/                             # Conda environments
+│   ├── cd_zoo_cdmi.yml               # CDMI
+│   └── cd_zoo_basic.yaml, cd_zoo_torch.yaml # superseded by the uv environment
 ├── scripts/                          # Scripts used throughout the TCD-Arena experiments
 │   ├── execute_all_methods.sh        # Run all benchmark.py with all available methods on specified TCD-Arena Folder
 │   ├── execute_all_for_causal_rivers.sh # Run methods on CausalRivers dataset
 │   ├── execute_method_on_all_folders.sh # Apply single method across folders
-│   └── execute_nl_ci_tests.sh        # Test nonlinear CI tests
+│   ├── execute_nl_ci_tests.sh        # Test nonlinear CI tests
+│   ├── run_all_methods_on_data_release.sh # Run all methods on a TCD-Arena data release
+│   └── run_var_on_data_release.sh    # Run VAR on a TCD-Arena data release
 ```
 
 ## 🔧 Installation & Setup
@@ -278,7 +282,7 @@ tcd_arena_format/
 
 ## 🚀 Quick Start
 
-### Three Ways to Get Started
+### Four Ways to Get Started
 
 #### 1. Trivial Tutorial
 ```bash
@@ -324,7 +328,7 @@ python benchmark.py \
 ./scripts/execute_all_methods.sh /path/to/dataset
 
 # Run specific method on all folders
-./scripts/execute_method_on_all_folders.sh var /path/to/datasets
+./scripts/execute_method_on_all_folders.sh /path/to/datasets var
 ```
 
 
@@ -410,11 +414,10 @@ needed** — data is loaded in-process and fed straight into `benchmarking()` /
 `score()`:
 
 ```bash
-# install the benchmark package (once)
-pip install -e ../causal-benchmarks
+# install the benchmark package (once; expects ../causal_benchmarks)
+uv sync --all-extras
 
 # run one method on one benchmark entry
-cd cd_zoo
 python run_methods_on_causal_benchmarks.py dataset=var_sl method=var
 
 # sweep methods × datasets with Hydra multirun
@@ -965,7 +968,7 @@ Optimal Causation Entropy (oCSE) is an information-theoretic causal discovery me
 
 **Algorithm**: Two-phase approach — (1) **forward selection**: iteratively add predictors that maximise conditional mutual information with the target; (2) **backward elimination**: remove predictors that lose significance when conditioned on the remaining set. The causal rule: variable X causes Y if knowing X(t) significantly improves prediction of Y(t+1), even when controlling for all other relevant variables. Supports Gaussian, kNN, KDE, geometric-kNN, and Poisson entropic estimators.
 
-**Implementation**: wraps `causationentropy.discover_network` (`pip install causationentropy` — MIT, Python 3.12 + numpy <2 compatible, already installed). The function takes a `(T, n_vars)` DataFrame and returns a `networkx.MultiDiGraph` whose directed edges `(cause, effect)` carry `cmi` (conditional mutual information = edge strength), `p_value`, and `lag` attributes. The wrapper converts this into a continuous `[effect, cause, lag]` score matrix scored by CMI, split into lagged and instantaneous channels.
+**Implementation**: wraps `causationentropy.discover_network` (installed by `uv sync`). The function takes a `(T, n_vars)` DataFrame and returns a `networkx.MultiDiGraph` whose directed edges `(cause, effect)` carry `cmi` (conditional mutual information = edge strength), `p_value`, and `lag` attributes. The wrapper converts this into a continuous `[effect, cause, lag]` score matrix scored by CMI, split into lagged and instantaneous channels.
 
 **Note**: The permutation testing phase (`n_shuffles` iterations per edge) can be computationally intensive; `n_shuffles` defaults to 50 (reduced from the package default) for speed.
 
@@ -1018,7 +1021,7 @@ AVICI (Amortized Variational Inference for Causal Inference) [Lorch et al. 2022]
 
 **Implementation**: wraps `avici.load_pretrained(download=...)` + `model(x)`. The model is loaded once and **cached at module level** (the checkpoint download + JAX graph construction are expensive) and reused across samples. AVICI outputs `g_prob[i, j]` = P(edge `i → j`) in `[cause, effect]` orientation, so the prediction is **transposed** to cd_zoo's `[effect, cause]` convention before returning.
 
-**Installation**: AVICI is JAX-based and not part of the default environment. Install with `pip install avici` (requires JAX). On Python 3.12 the pinned `pyarrow==10.0.1` dependency does not build; an inference-only install is possible with `pip install avici --no-deps` plus `jax`, `jaxlib`, `dm-haiku`, `optax`, `deepdiff`, `huggingface-hub` (the `tensorflow`/`pyarrow` dependencies are only needed for *training* / data simulation, not pretrained inference). The model checkpoints are downloaded from HuggingFace on first use (~60 MB, cached).
+**Installation**: AVICI is JAX-based and an optional extra: `uv sync --extra avici`. Its training-only dependencies (`tensorflow`, `tensorflow-datasets`, the `pyarrow==10.0.1` pin) are overridden in `pyproject.toml`; they are not needed for pretrained inference. The model checkpoints are downloaded from HuggingFace on first use (~60 MB, cached).
 
 **Output**: single summary graph `[effect, cause]` (no lags, no separate instantaneous channel).
 
@@ -1034,7 +1037,7 @@ LCM (Large Causal Models) [Kougioulis et al. 2026] is an **amortized** temporal-
 
 **Implementation**: wraps `lcm_pytorch` (pip-installable from GitHub). The 2.5M-parameter checkpoint is downloaded from Google Drive on first use and **cached at module level**. The model ingests a standardized time series and a lagged cross-correlation feature, and emits a lagged adjacency `pred[effect, cause, lag]`. The lag axis is **flipped** (`np.flip(axis=2)`) because the model emits lags in descending order (index 0 = highest lag) whereas cd_zoo expects ascending order (index 0 = lag 1) — identical to the convention used by the `cp` method. Orientation matches cd_zoo directly (**no transpose**). Self-loops are zeroed per lag slice. Supports up to 12 variables, 3 lags and 500 timesteps.
 
-**Installation**: `pip install git+https://github.com/kougioulis/LCM` (pulls `lcm_pytorch`). Requires `torch` + `lightning` + `gdown` (for the checkpoint download). The checkpoint (~40 MB) is cached under `cd_zoo/methods/lcm_weights/`.
+**Installation**: installed by `uv sync` (`lcm-pytorch`, pinned git commit of `kougioulis/LCM`). The checkpoint (~40 MB) is downloaded with `gdown` on first use and cached under `cd_zoo/methods/lcm_weights/`.
 
 **Output**: lagged adjacency `pred[effect, cause, lag]` (no separate instantaneous channel).
 
@@ -1069,7 +1072,7 @@ CDFM (Causal Discovery Foundation Model) [Qiao et al. 2026] is a pretrained foun
 
 **Implementation**: wraps `cdfm-base` (pip-installable, `from cdfm import CDFM`). The model is loaded once via `CDFM.from_pretrained('DMIRLAB/CDFM')` and **cached at module level** (the checkpoint download from HuggingFace is expensive) and reused across samples. CDFM **auto-standardizes** inputs and handles missing values / categorical columns internally. Its `predict` returns `probabilities[i, j]` = P(edge `i -> j`) in `[cause, effect]` orientation, so the prediction is **transposed** to cd_zoo's `[effect, cause]` convention before returning — the same convention as AVICI. (Verified empirically: transposed gives AUROC 0.89 on a known linear-Laplace SCM with a collider, as-is gives ~0.21; 0.76 on the real Sachs benchmark.)
 
-**Installation**: `pip install cdfm-base`. Requires `torch`, `numpy`, `scikit-learn`, `networkx`, `safetensors`, `huggingface_hub` (all already satisfied by the cd_zoo environment). The checkpoint is downloaded from HuggingFace on first use and cached in the default HF cache.
+**Installation**: installed by `uv sync` (`cdfm-base`). The checkpoint is downloaded from HuggingFace on first use and cached in the default HF cache.
 
 **Output**: single summary graph `[effect, cause]` (no lags, no separate instantaneous channel).
 
@@ -1085,7 +1088,7 @@ Arrow [Thompson et al. 2026] is a **zero-shot** foundation model for causal disc
 
 **Implementation**: wraps `arrowfm` (pip-installable from GitHub, `from arrowfm import ArrowPredictor`). The model is loaded once via `ArrowPredictor()` (which auto-fetches the checkpoint from HuggingFace) and **cached at module level**. Arrow **standardizes** inputs internally. The wrapper calls `predict_parameters(x)` to obtain the raw edge-probability tensor `p_hat` (rather than the decoded binary adjacency), which is what `score` needs for AUROC. `p_hat` is in `[cause, effect]` orientation — i.e. `p_hat[i, j]` is the probability of the directed edge `i -> j` — following directly from the architecture: `p_hat[i,j] = a[i,j] * m[i,j]` where `a` is the symmetric skeleton probability and `m[i,j] = sigmoid(s[i]-s[j])` is the probability node `i` precedes node `j` in topological order (the `decode_dag` decoder uses the same indexing). cd_zoo scores in `[effect, cause]`, so the prediction is **transposed** (`.T`) before scoring. (Verified empirically on the `iid_nongaussian` test set with known random DAGs: transposed gives AUROC 1.000 on every sample; as-is gives ~0.25 — worse than chance, the signature of a transposition error. On the real Sachs benchmark, `p_hat` `[cause, effect]` compared against causal-benchmarks' `[cause, effect]` GT directly gives AUROC 0.66.)
 
-**Installation**: `pip install git+https://github.com/ryan-thompson/arrowfm.git`. Requires only `torch` and `huggingface-hub` (the lightest dependency footprint of any method in the zoo). The checkpoint is auto-fetched from HuggingFace on first use and cached in the default HF cache.
+**Installation**: installed by `uv sync` (`arrowfm`, pinned git commit). The checkpoint is auto-fetched from HuggingFace on first use and cached in the default HF cache.
 
 **Output**: single summary graph `[effect, cause]` (no lags, no separate instantaneous channel).
 
@@ -1099,9 +1102,9 @@ Arrow [Thompson et al. 2026] is a **zero-shot** foundation model for causal disc
 
 TabCausal [Li et al. 2026] is a **zero-shot** foundation model for causal discovery on observational tabular data. It uses an axial transformer that alternates attention over variables and over observations, predicts directed-edge logits via a bilinear head, and is trained on a large, diverse distribution of synthetic SCMs spanning many graph families, mechanisms, and sample sizes. It generalises zero-shot to unseen node counts, sample sizes, and SCM families, and supports an optional intervention-indicator channel (unused here, as cd_zoo feeds purely observational data).
 
-**Implementation**: wraps the `tabcausal` package (`from tabcausal import TabCausalPredictor`, installed `--no-deps` from `LAMDA-Tabular/TabCausal`). The predictor is loaded once via `TabCausalPredictor(checkpoint_path)` (checkpoint auto-fetched from HuggingFace via `hf_hub_download`) and **cached at module level**. TabCausal **standardizes** each variable within-graph internally. The cd_zoo wrapper builds the two-channel input `[observations, variables, 2]` (value + zero intervention flag) from the `(n_obs × n_vars)` table, calls `predict_proba`, and transposes the result. TabCausal's `predict_proba` returns `probabilities[i, j]` = P(edge `i -> j`) in `[cause, effect]` orientation, so the prediction is **transposed** to `[effect, cause]` — the same convention as AVICI and CDFM. (Verified empirically: transposed gives AUROC 1.0 on a known linear collider-chain SCM, as-is gives ~0.52; 0.74 on the real Sachs benchmark.)
+**Implementation**: wraps the `tabcausal` package (`from tabcausal import TabCausalPredictor`). The predictor is loaded once via `TabCausalPredictor(checkpoint_path)` (checkpoint auto-fetched from HuggingFace via `hf_hub_download`) and **cached at module level**. TabCausal **standardizes** each variable within-graph internally. The cd_zoo wrapper builds the two-channel input `[observations, variables, 2]` (value + zero intervention flag) from the `(n_obs × n_vars)` table, calls `predict_proba`, and transposes the result. TabCausal's `predict_proba` returns `probabilities[i, j]` = P(edge `i -> j`) in `[cause, effect]` orientation, so the prediction is **transposed** to `[effect, cause]` — the same convention as AVICI and CDFM. (Verified empirically: transposed gives AUROC 1.0 on a known linear collider-chain SCM, as-is gives ~0.52; 0.74 on the real Sachs benchmark.)
 
-**Installation**: `pip install --no-deps .` from the `LAMDA-Tabular/TabCausal` repo. The core `tabcausal` package depends only on `numpy`, `torch`, `scikit-learn`, `tqdm`, `pandas`, and `matplotlib` (all already in the environment); `pyarrow` is listed but only lazily imported for parquet I/O, which the wrapper never triggers. The checkpoint is auto-fetched from HuggingFace on first use and cached in the default HF cache.
+**Installation**: installed by `uv sync` (`tabcausal`, pinned git commit of `LAMDA-Tabular/TabCausal`). The checkpoint is auto-fetched from HuggingFace on first use and cached in the default HF cache.
 
 **Output**: single summary graph `[effect, cause]` (no lags, no separate instantaneous channel).
 
@@ -1146,9 +1149,9 @@ ICA-LiNGAM [Shimizu et al. 2006] is the original **LiNGAM** estimator for i.i.d.
 
 DAGMA (DAGs via M-matrices and a Log-Determinant acyclicity characterization) [Bello, Aragam, Ravikumar 2022] is a **continuous-optimization** causal discovery method for i.i.d. observational data. Like NOTEARS it replaces the combinatorial acyclicity constraint with a smooth, differentiable surrogate, but DAGMA uses a log-determinant formulation `h(W) = -log det(sI − W∘W) + d·log s` (over M-matrices) that has better-conditioned gradients, is about an order of magnitude faster than NOTEARS, and is better at detecting large cycles. It fits a weighted adjacency matrix `W` by a path-following sequence of unconstrained problems solved with accelerated gradient descent.
 
-**Implementation**: wraps `dagma.linear.DagmaLinear` (`pip install dagma --no-deps`; all transitive deps — numpy, scipy, torch, tqdm, igraph — were already satisfied by the cd_zoo environment). The API is `DagmaLinear(loss_type).fit(X, lambda1)` → `.W_est`, a weighted weight matrix. DAGMA follows the NOTEARS convention where the reconstruction loss is `||X − X @ W||²`, i.e. `x_j = Σ_k W[k, j] · x_k`; thus `W[k, j]` is the coefficient of cause `x_k` in the equation of effect `x_j` — i.e. `W[cause, effect]`. cd_zoo scores in the `[effect, cause]` convention, so the prediction is **transposed** (`|W_est|.T`) before returning. (Note this is the opposite of DirectLiNGAM, whose `adjacency_matrix_` is already `[effect, cause]`. Verified empirically: transposed gives AUROC 1.0 on a known linear collider-chain SCM, as-is gives ~0.30.) Self-loops on the diagonal are zeroed, and the tqdm progress bar is silenced by temporarily patching DAGMA's module-level `tqdm` name.
+**Implementation**: wraps `dagma.linear.DagmaLinear`. The API is `DagmaLinear(loss_type).fit(X, lambda1)` → `.W_est`, a weighted weight matrix. DAGMA follows the NOTEARS convention where the reconstruction loss is `||X − X @ W||²`, i.e. `x_j = Σ_k W[k, j] · x_k`; thus `W[k, j]` is the coefficient of cause `x_k` in the equation of effect `x_j` — i.e. `W[cause, effect]`. cd_zoo scores in the `[effect, cause]` convention, so the prediction is **transposed** (`|W_est|.T`) before returning. (Note this is the opposite of DirectLiNGAM, whose `adjacency_matrix_` is already `[effect, cause]`. Verified empirically: transposed gives AUROC 1.0 on a known linear collider-chain SCM, as-is gives ~0.30.) Self-loops on the diagonal are zeroed, and the tqdm progress bar is silenced by temporarily patching DAGMA's module-level `tqdm` name.
 
-**Installation**: `pip install --no-deps dagma` (version 1.1.1, Apache 2.0). All dependencies were already present in the environment; numpy remained at 1.26.4.
+**Installation**: installed by `uv sync` (`dagma`).
 
 **Output**: single summary graph `[effect, cause]` (no lags, no separate instantaneous channel).
 

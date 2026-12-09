@@ -47,9 +47,7 @@ def run_svarrfci(data_sample, cfg):
         
 
         pred = svarrfci._dict_to_matrix(svarrfci.pval_max, svarrfci.tau_max, svarrfci.N)
-        # reverse as these are p values.
-        # remove instant link
-        pred = np.swapaxes(pred, 0, 1)
+        pred = np.swapaxes(pred, 0, 1)  # -> [effect, cause, lag]
         # reverse as these are p values.
         pred = 1 - pred
         if np.isnan(pred).sum() > 0:

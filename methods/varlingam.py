@@ -7,11 +7,10 @@ def run_varlingam(data_sample, cfg):
         data_sample = data_sample.T
 
     model = lingam.VARLiNGAM(lags=cfg.max_lag, criterion=cfg.criterion, prune=cfg.prune)
-    # bricks for very long time series so we have to shorten.
     try: #in rare occasions the fitting fails.
         model.fit(data_sample)
-        # remove instant as its not available
-        pred = np.transpose(model.adjacency_matrices_, axes=[1,2,0]) 
+        # -> [effect, cause, lag]; lag 0 is the instantaneous graph
+        pred = np.transpose(model.adjacency_matrices_, axes=[1,2,0])
     except Exception as e:
         print(f"Fit failed and predicting zeros: {e}")
         pred = np.zeros((data_sample.shape[1], data_sample.shape[1], cfg.max_lag+1))

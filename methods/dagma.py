@@ -1,9 +1,4 @@
 import numpy as np
-import pandas as pd
-
-# DAGMA's optimisation is deterministic given the data; cache nothing (no
-# pretrained weights). The per-call cost is the continuous-optimisation run.
-
 
 def run_dagma(data_sample, cfg):
     """
@@ -20,9 +15,7 @@ def run_dagma(data_sample, cfg):
     fits a weighted adjacency matrix ``W`` by a path-following sequence of
     unconstrained problems solved with accelerated gradient descent.
 
-    Implementation: wraps ``dagma.linear.DagmaLinear`` (``pip install dagma``
-    --no-deps; all transitive deps — numpy, scipy, torch, tqdm, igraph — were
-    already satisfied by the cd_zoo environment). The API is
+    Implementation: wraps ``dagma.linear.DagmaLinear``. The API is
     ``DagmaLinear(loss_type).fit(X, lambda1)`` → ``.W_est``, a weighted weight
     matrix. DAGMA follows the NOTEARS convention where the reconstruction loss is
     ``||X − X @ W||²``, i.e. ``x_j = Σ_k W[k, j] · x_k``; thus ``W[k, j]`` is the

@@ -20,24 +20,22 @@ def run_lpcmci(data_sample, cfg):
     during edge removal, with novel orientation rules that already operate
     during the skeleton phase.
 
-    Implementation: wraps ``tigramite.lpcmci.LPCMCI`` (tigramite is already a
-    dependency of cd_zoo, used by PCMCI / PCMCI+ / SVAR-FCI / SVAR-RFCI). The
-    API mirrors the PCMCI+ wrapper exactly: construct a tigramite
+    Implementation: wraps ``tigramite.lpcmci.LPCMCI``. The API mirrors the PCMCI+ wrapper exactly: construct a tigramite
     ``data_processing.DataFrame``, instantiate ``LPCMCI(dataframe,
     cond_ind_test)``, and call ``run_lpcmci(tau_max=...)``. The continuous
     edge-score matrix is derived from ``pval_max_matrix`` (the max p-value
     across all CI tests for each link), reversed as ``1 - p`` so that stronger
-    links score higher — the **same convention as PCMCI+ / SVAR-FCI**.
-    ``causalnex`` is NOT required (tigramite is independent of it). The output
+    links score higher — the **same convention as PCMCI+ / SVAR-FCI**. The output
     is split into lagged (``[:, :, 1:]``) and instantaneous (``[:, :, 0]``)
     channels, matching cd_zoo's ``[effect, cause, lag]`` convention.
 
     Note: LPCMCI outputs a PAG (which can contain bidirected ``<->`` edges
     indicating latent confounders and circle ``o`` marks indicating
     uncertainty). The p-value matrix used here provides continuous edge
-    strengths regardless of orientation marks; orientation is encoded in the
-    separate ``.graph`` PAG (not used for scoring, as the AUROC evaluation
-    treats edges as undirected strength comparisons).
+    strengths regardless of orientation marks, so a contemporaneous pair gets the
+    same score in both directions. With ``orient_contemp: true`` (default) the
+    lag-0 directions that the ``.graph`` PAG rules out are set to 0 (see
+    ``methods.pcmciplus.orient_instantaneous``); lagged scores are untouched.
 
     Parameters
     ----------
@@ -45,9 +43,9 @@ def run_lpcmci(data_sample, cfg):
         Time series. DataFrame is ``(T, n_vars)``; ndarray is ``(n_vars, T)``
         (cd_zoo convention).
     cfg : OmegaConf
-        ``max_lag`` (default ``3``), ``pc_alpha`` (default ``0.05``), and
+        ``max_lag`` (default ``3``), ``pc_alpha`` (default ``0.05``),
         ``ci_test`` (a Hydra-instantiated conditional-independence test, e.g.
-        ``ParCorr``).
+        ``ParCorr``) and ``orient_contemp`` (default ``true``).
     """
     c_test = instantiate(cfg.ci_test)
 

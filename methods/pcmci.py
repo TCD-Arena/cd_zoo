@@ -35,8 +35,6 @@ def run_pcmci(data_sample,cfg):
 
         pcmci.verbosity = 0
         results = pcmci.run_pcmci(tau_max=cfg.max_lag, tau_min=1, pc_alpha=pc_alpha)
-        pred = pcmci.get_corrected_pvalues(p_matrix=results['p_matrix'], fdr_method='fdr_bh')
-
         pred = results["p_matrix"]
         # remove instant link
         pred = pred[:,:,1:]

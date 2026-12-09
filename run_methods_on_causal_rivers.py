@@ -50,7 +50,7 @@ def main(cfg: DictConfig):
         None,
         None,
         remove_autoregressive_for_lagged=True,
-        per_sample_metrics=True
+        per_sample_metrics=cfg.per_sample_metrics,
     )
     # We have labels and predictions.
 

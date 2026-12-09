@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 
 # CDFM's pretrained checkpoint is downloaded from HuggingFace on first use and
 # can be large; cache the loaded model at module level and reuse it across

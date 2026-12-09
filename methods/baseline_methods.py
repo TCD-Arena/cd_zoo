@@ -14,7 +14,7 @@ def corr_filter(out, corr_map):
 def min_distance_filter(out,m):
     print("Selecting closest distance link.")
     # Calc distance between elements
-    c = c = np.abs(m - m.T)
+    c = np.abs(m - m.T)
     # Fill all elements that are not relevant
     np.fill_diagonal(c,None)
     c[~out] = np.nan

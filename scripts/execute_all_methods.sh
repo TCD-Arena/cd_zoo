@@ -34,6 +34,8 @@ if [[ ${#data_paths[@]} -eq 0 ]]; then
     echo "  - dynotears"
     echo "  - ntsnotears"
     echo "  - cp"
+    echo "  - svarrfci"
+    echo "  - fpcmci"
     exit 1
 fi
 
@@ -67,7 +69,7 @@ if [[ -n "$specific_method" ]]; then
     done
     if [[ ${#filtered_methods[@]} -eq 0 ]]; then
         echo "Error: Method '$specific_method' not found."
-        echo "Available methods: crosscorr, varlingam, var, pcmci, pcmciplus, dynotears, ntsnotears, cp, lpcmci svarrfci"
+        echo "Available methods: direct_crosscorr, varlingam, var, pcmci, pcmciplus, dynotears, ntsnotears, cp, svarrfci, fpcmci"
         exit 1
     fi
     
@@ -81,7 +83,7 @@ if [[ -n "$specific_method" ]]; then
 
     if [[ ${#methods[@]} -eq 0 ]]; then
         echo "Error: Method '$specific_method' not found."
-        echo "Available methods: crosscorr, varlingam, var, pcmci, pcmciplus, dynotears, ntsnotears, cp, lpcmci svarrfci"
+        echo "Available methods: direct_crosscorr, varlingam, var, pcmci, pcmciplus, dynotears, ntsnotears, cp, svarrfci, fpcmci"
         exit 1
     fi
     echo "Running specific method: $specific_method"

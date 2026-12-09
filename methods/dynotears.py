@@ -28,8 +28,6 @@ def run_dynotears(data_sample, cfg):
 
 def reformat_dynotears(data_sample, sm, max_lag):
     pred = list(sm.adjacency())
-    # remove lag 0
-    #pred = [x for x in pred if x[0].split("_")[-1] != "lag0"]
     result = np.zeros((len(data_sample.columns), len(data_sample.columns), max_lag+1))
     mapping = {x: n for n, x in enumerate(data_sample.columns)}
 

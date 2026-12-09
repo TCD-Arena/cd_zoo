@@ -57,10 +57,6 @@ def run_pcmciplus(data_sample, cfg):
             contemp_collider_rule=cfg.contemp_collider_rule,
             reset_lagged_links=cfg.reset_lagged_links,
         )
-        pred = pcmci.get_corrected_pvalues(
-            p_matrix=results["p_matrix"], fdr_method="fdr_bh"
-        )
-
         pred = results["p_matrix"]
         pred = np.swapaxes(pred, 0, 1)
         # reverse as these are p values.

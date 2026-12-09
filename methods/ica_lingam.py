@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 import lingam
 
 
@@ -29,9 +28,8 @@ def run_ica_lingam(data_sample, cfg):
         i.i.d. observations. DataFrame is ``(N_obs, n_vars)``; ndarray is
         ``(n_vars, N_obs)`` (cd_zoo convention).
     cfg : OmegaConf
-        ``random_state`` (default ``0``) and optional ``threshold`` (default
-        ``0.0`` = no hard thresholding; scores are kept continuous as the
-        absolute structural-coefficient magnitude).
+        ``random_state`` (default ``0``). Scores are the absolute
+        structural-coefficient magnitudes (no thresholding).
     """
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
     if isinstance(data_sample, np.ndarray):

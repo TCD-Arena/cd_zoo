@@ -1,8 +1,8 @@
 #!/bin/bash
 
-# Usage: ./run_var_on_data_release.sh [filter_string] [limit_n]
-#   filter_string: only process folders containing this string (optional)
+# Usage: ./run_var_on_data_release.sh [limit_n] [filter_string]
 #   limit_n: only process the first n matching folders (optional)
+#   filter_string: only process folders containing this string (optional)
 
 limit_n="$1"
 filter_string="$2"
@@ -30,7 +30,7 @@ for data_path in data_release/*/; do
     fi
 
     echo "Running VAR method for $data_path"
-    # Set max_lag based on folder name if needed, else use default
+    # Set max_lag based on folder name (big/small); other folders are an error
     if [[ "$folder_name" == *"big"* ]]; then
         cmd4=" method.max_lag=4"
     elif [[ "$folder_name" == *"small"* ]]; then

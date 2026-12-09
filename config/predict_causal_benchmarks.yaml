@@ -16,5 +16,4 @@ save_path: ${save_name}
 run_name: ${hydra:job.num}
 verbose: 1
 per_sample_metrics: True
-save_full_out: True
 save_predictions: False

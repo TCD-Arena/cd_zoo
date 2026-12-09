@@ -1,9 +1,6 @@
 import lightning.pytorch as pl
 import numpy as np
 import torch
-import torch.nn as nn
-import torch.optim as opt
-from torchmetrics.classification import BinaryF1Score
 
 from methods.cp_models.gru import gru
 from methods.cp_models.informer import transformer
@@ -98,8 +95,6 @@ def pad(sample_prep):
             [sample_prep[0, :, :], noise.to(sample_prep.device)], axis=1
         )
         sample_prep = sample_prep.unsqueeze(0)
-    else:
-        sample_prep = sample_prep
     return sample_prep
 
 
@@ -135,39 +130,22 @@ class Architecture_PL(pl.LightningModule):
         gruU_num_layers=10,
     ):
         super().__init__()
+        # Inference-only: the constructor keeps the full training signature so the
+        # checkpoint's saved hyperparameters load, but only builds the model.
         self.save_hyperparameters(logger=False)
-        self.n_vars = n_vars
-        self.max_lags = max_lags
-
-        self.loss_type = loss_type
-        self.val_metric = val_metric
-        self.optimizer_lr = optimizer_lr
-        self.regression_head = regression_head
-        self.corr_input = corr_input
-        self.weight_decay = weight_decay
-        self.link_thresholds = link_thresholds
-        self.corr_regularization = corr_regularization
-        self.trans_max_ts_length = trans_max_ts_length
-        self.mlp_max_ts_length = mlp_max_ts_length
-        self.full_representation_mode = full_representation_mode
-        self.loss_scaling = {}
-        self.distinguish_mode = distinguish_mode
-        self.F1 =   [BinaryF1Score(th).to("cuda") for th in np.arange(0,1.1,0.1)]
-        # specific for the model type not used all the time
         self.model_type = model_type
-        self.d_ff = d_ff
 
         if self.model_type == "unidirectional":
             self.model = gru(
-                max_lags=self.max_lags,
-                n_vars=self.n_vars,
+                max_lags=max_lags,
+                n_vars=n_vars,
                 hidden_size1=gruU_hidden_size1,
                 hidden_size2=gruU_hidden_size2,
                 hidden_size3=gruU_hidden_size3,
                 num_layers=gruU_num_layers,
-                corr_input=self.corr_input,
-                regression_head=self.regression_head,
-                direction=self.model_type,
+                corr_input=corr_input,
+                regression_head=regression_head,
+                direction=model_type,
             )
 
         elif self.model_type == "transformer":
@@ -181,98 +159,11 @@ class Architecture_PL(pl.LightningModule):
                 dropout=dropout,
                 distil=distil,
                 max_length=trans_max_ts_length,
-                regression_head=self.regression_head,
+                regression_head=regression_head,
                 corr_input=corr_input,
             )
         else:
-            print("MODEL TYPE NOT KNOWN!")
-
-        self.classifier_loss = self.classifier_loss_init()
-
-
-    def classifier_loss_init(self):
-        if self.loss_type == "mse":
-            print("init with MSE")
-            return nn.MSELoss()
-        if self.loss_type == "mae":
-            print("init with mae")
-            return nn.L1Loss()
-        elif self.loss_type == "bce":
-            return nn.BCEWithLogitsLoss()
-        else:
-            return None
-
-    def calc_log_F1_metrics(self, y_class, lab_class, name="no_name"):
-        out_d = {}
-
-        curve = torch.Tensor([f1(y_class, lab_class) for f1 in self.F1])
-        f1_max = torch.max(curve)
-        out_d["f1_max"  "_" + name] = f1_max
-        out_d["f1_max_th"  "_" + name] = torch.argmax(curve)
-        self.log_dict(out_d, sync_dist=True, prog_bar=True)
-
-    def training_step(self, batch, batch_idx):
-
-        inputs, labels = batch
-        # Change input representation for the MLP.
-        y_ = self.model(inputs)
-        proba = torch.sigmoid(y_)
-        loss = self.classifier_loss(y_, labels)
-        self.calc_log_F1_metrics(proba, labels, name="train")
-        self.log("tr_output_mean", proba.mean(), sync_dist=True, prog_bar=True)
-
-        self.log(
-            "tr_class_loss",
-            loss.type("torch.DoubleTensor"),
-            sync_dist=True,
-            prog_bar=True,
-        )
-        self.log("train_loss", loss, sync_dist=True, prog_bar=True)
-        return loss
-
-    def non_train_step(self, batch, name="no_name"):
-        inputs, labels = batch
-        y_ = self.model(inputs)
-        proba = torch.sigmoid(y_)
-        loss = self.classifier_loss(y_, labels)
-
-        self.log(
-            name + "_class_loss",
-            loss,
-            sync_dist=True,
-            prog_bar=True,
-        )
-        self.calc_log_F1_metrics(proba, labels, name=name)
-        self.log(name + "_output_mean", proba.mean(), sync_dist=True, prog_bar=True)
-
-
-    def validation_step(self, batch, _):
-        self.non_train_step(batch, name="val")
-
-    def test_step(self, batch, _):
-        self.non_train_step(batch, name="test")
-
-    def configure_optimizers(self):
-        optim = opt.AdamW(
-            self.model.parameters(),
-            lr=self.optimizer_lr,  # betas= self.betas,
-            weight_decay=self.weight_decay,
-        )
-        schedule = torch.optim.lr_scheduler.ReduceLROnPlateau(optim, factor=0.2)
-        return [optim], [{"scheduler": schedule, "monitor": "train_loss"}]
-
-
-    def adapt_structure_to_rivers(self):
-        if self.model_type == "transformer":
-            self.model.fc2 = torch.nn.Linear(self.model.d_ff, 25)
-        else:
-            self.model.fc3 = torch.nn.Linear(self.model.hidden_size3, 25)
-        def new_reformat(x):
-                return torch.reshape(x, (x.shape[0], 5,5))
-        self.model.reformat = new_reformat
-
-
-
+            raise ValueError(f"Unknown model_type: {model_type}")
 
 
 def lagged_batch_corr(points, max_lags):

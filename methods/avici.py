@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 import avici
 
 # AVICI's pretrained model is expensive to load (checkpoint download + JAX

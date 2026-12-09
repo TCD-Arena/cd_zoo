@@ -15,11 +15,9 @@ Only the code paths exercised by the MLP encoder are vendored, so the
 encoders, which are not used) is avoided entirely.
 """
 
-import math
 import os
 
 import numpy as np
-import pandas as pd
 import torch
 import torch.nn as nn
 import torch.nn.functional as F

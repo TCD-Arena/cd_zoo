@@ -3,7 +3,6 @@ from tigramite import data_processing as pp
 from methods.svar_tools import SVARFCI
 from hydra.utils import instantiate
 import pandas as pd
-import datetime
 from stopit import threading_timeoutable as timeoutable
 # Adapted from https://github.com/jakobrunge/neurips2020
 def run_svarfci(data_sample, cfg):
@@ -45,9 +44,7 @@ def run_svarfci(data_sample, cfg):
     
 
         pmat = svarfci._dict_to_matrix(svarfci.pval_max, svarfci.tau_max, svarfci.N)
-        # reverse as these are p values.
-        # remove instant link
-        pred = np.swapaxes(pmat, 0, 1)
+        pred = np.swapaxes(pmat, 0, 1)  # -> [effect, cause, lag]
         # reverse as these are p values.
         pred = 1 - pred
         if np.isnan(pred).sum() > 0:

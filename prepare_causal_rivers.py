@@ -26,8 +26,6 @@ def main(cfg: DictConfig):
     test_labels = [x.values for x in test_labels]
     test_data = [x.values  for x in test_data]
     
-    # run this extra for fpcmci to not run into numpy version issues (use the fpcmci environment.)
-    
     # make save folder if it does not exist
     os.makedirs(cfg.save_path, exist_ok=True)
     

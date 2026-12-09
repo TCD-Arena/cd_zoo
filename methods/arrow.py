@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 import torch
 
 # Arrow's pretrained checkpoint is auto-fetched from HuggingFace on first use;

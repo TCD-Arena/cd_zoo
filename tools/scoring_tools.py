@@ -61,7 +61,6 @@ def min_shd(labs, preds):
     else:
         a = list(np.linspace(preds.min(), preds.max(), num=100))
         # 100 steps
-        #a = sorted(list(set(a)))  # unique and sorted
     possible_thresholds = [0] + a + [preds.max() + 1e-6]
     shd = [
         np.sum((preds > thresh) != labs) for thresh in possible_thresholds
@@ -301,7 +300,7 @@ def score(
     # match the dimensions of preds and labs if necessary
     if preds.ndim == 3 and labs.ndim == 4:
         # preds are summary graphs, labs are lagged graphs
-        # convert labs to summary graphs by taking max over lag dimension
+        # collapse the lag dimension (any link over lags; binarised below)
         labs = labs.sum(axis=3)
     elif preds.ndim == 4 and labs.ndim == 3:
         preds = preds.sum(axis=3)

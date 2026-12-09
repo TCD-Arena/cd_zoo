@@ -6,7 +6,7 @@ from omegaconf import OmegaConf
 from pathlib import Path
 import datetime
 
-def save_full_out(out,end_time,lagged_preds,instant_preds,path, run_time, cfg): 
+def save_full_out(out,lagged_preds,instant_preds,path, run_time, cfg): 
     # Results will be saved in main_folder/violation_scmsize/method_name/job_id_timestamp/actual results.
     
     # gets violation_name and ds_name from path

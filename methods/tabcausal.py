@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 
 # TabCausal's pretrained checkpoint is auto-fetched from HuggingFace on first
 # use; cache the loaded predictor at module level and reuse it across samples

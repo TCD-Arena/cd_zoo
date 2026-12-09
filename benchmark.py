@@ -78,7 +78,7 @@ def main(cfg: DictConfig):
     print(out)
 
     if cfg.save:
-        save_full_out(out, end_time, lagged_preds,instant_preds, path, run_time, cfg)
+        save_full_out(out, lagged_preds,instant_preds, path, run_time, cfg)
     print("Done", datetime.datetime.now() - start)
 
 

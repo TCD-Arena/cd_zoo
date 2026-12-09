@@ -4,7 +4,7 @@ import numpy as np
 # hotfix for numpy version that is too modern
 try:
     import mxnet as mx
-except Exception as e:
+except Exception:
     np.bool = np.bool_
     np.float = np.float64
     import mxnet as mx

@@ -1,6 +1,5 @@
 import numpy as np
 import pandas as pd
-import networkx as nx
 
 
 def run_ocse(data_sample, cfg):
@@ -19,9 +18,7 @@ def run_ocse(data_sample, cfg):
     variables. Supports Gaussian, kNN, KDE, geometric-kNN, and Poisson
     entropic estimators.
 
-    Implementation: wraps ``causationentropy.discover_network`` (``pip install
-    causationentropy`` — MIT, Python 3.12 + numpy <2 compatible, all deps
-    already satisfied). The function takes a ``(T, n_vars)`` DataFrame (or
+    Implementation: wraps ``causationentropy.discover_network``. The function takes a ``(T, n_vars)`` DataFrame (or
     ndarray transposed to that) and returns a ``networkx.MultiDiGraph`` whose
     directed edges ``(cause, effect)`` carry ``cmi`` (conditional mutual
     information = edge strength), ``p_value``, and ``lag`` attributes. The
