@@ -363,7 +363,6 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "anndata", marker = "extra == 'causalbench'" },
-    { name = "causal-benchmarks", extras = ["all"], marker = "extra == 'generators'" },
     { name = "causal-benchmarks", extras = ["causal-chambers", "bnlearn-gaussian", "causaldynamics", "tcs"], marker = "extra == 'all'" },
     { name = "causal-benchmarks", extras = ["sergio", "causal-assembly", "causal-playground", "causal-profiler"], marker = "extra == 'all'" },
     { name = "causal-playground", marker = "extra == 'causal-playground'" },
@@ -386,7 +385,7 @@ requires-dist = [
     { name = "torch", marker = "extra == 'tcs'" },
     { name = "xarray", marker = "extra == 'causaldynamics'" },
 ]
-provides-extras = ["dev", "sergio", "causal-assembly", "causal-playground", "causal-profiler", "causal-chambers", "causalbench", "bnlearn-gaussian", "causaldynamics", "tcs", "all", "generators"]
+provides-extras = ["dev", "sergio", "causal-assembly", "causal-playground", "causal-profiler", "causal-chambers", "causalbench", "bnlearn-gaussian", "causaldynamics", "tcs", "all"]
 
 [[package]]
 name = "causal-learn"

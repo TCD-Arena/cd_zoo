@@ -27,7 +27,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-# Methods and their hyperparameters (copied from execute_all_methods.sh)
+# Methods and their hyperparameters (the full TCD-Arena search space)
 methods=(
 "direct_crosscorr"
 "varlingam method.prune=True,False"

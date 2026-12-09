@@ -17,7 +17,6 @@ While this repo can be used in a standalone manner, if you want to work in the T
 - [Citation](#-citation)
 - [License](#-license)
 - [Detailed Method Descriptions](#-detailed-method-descriptions)
-- [Bridge Scripts for Prior and Benchmark Datasets](#-bridge-scripts-for-prior-and-benchmark-datasets)
 
 ---
 
@@ -106,9 +105,6 @@ cd_zoo/
 ├── example_run.py                    # Example usage script for simple data formats
 ├── run_methods_on_causal_rivers.py   # Script for CausalRivers dataset (⚠️ Data not available.)
 ├── run_methods_on_causal_benchmarks.py # Script for the `causal-benchmarks` package (TS datasets, in-process)
-├── run_var_sweep.py                  # Sweep VAR over all `causal-benchmarks` TS entries
-├── run_method_on_prior.py            # Run any method on the `linear_new` prior grid (91 cells)
-├── run_method_on_linear_test.py      # Run any method on the `linear_test` prior scenarios (6 cells)
 ├── simple_usage.ipynb                # Trivial tutorial notebook
 ├── methods/                          # Causal discovery method implementations
 │   ├── var.py         # Classical time series methods
@@ -135,12 +131,9 @@ cd_zoo/
 │   ├── cd_zoo_cdmi.yml               # CDMI
 │   └── cd_zoo_basic.yaml, cd_zoo_torch.yaml # superseded by the uv environment
 ├── scripts/                          # Scripts used throughout the TCD-Arena experiments
-│   ├── execute_all_methods.sh        # Run all benchmark.py with all available methods on specified TCD-Arena Folder
 │   ├── execute_all_for_causal_rivers.sh # Run methods on CausalRivers dataset
-│   ├── execute_method_on_all_folders.sh # Apply single method across folders
 │   ├── execute_nl_ci_tests.sh        # Test nonlinear CI tests
-│   ├── run_all_methods_on_data_release.sh # Run all methods on a TCD-Arena data release
-│   └── run_var_on_data_release.sh    # Run VAR on a TCD-Arena data release
+│   └── run_all_methods_on_data_release.sh # Run all methods on a TCD-Arena data release
 ```
 
 ## 🔧 Installation & Setup
@@ -323,12 +316,6 @@ python benchmark.py \
 #Or
 ./cd_zoo/scripts/run_all_methods_on_data_release.sh --method varlingam string_that_should_be_contained_in_violation_name (e.g. obs) maximum_number_of_datasets
 
-
-# Run all methods on a dataset
-./scripts/execute_all_methods.sh /path/to/dataset
-
-# Run specific method on all folders
-./scripts/execute_method_on_all_folders.sh /path/to/datasets var
 ```
 
 
@@ -1197,117 +1184,3 @@ CauScale [Peng et al. 2026] is a pretrained two-stream axial transformer for **z
     - feature_sample_size: rows for the precision-matrix prior (default 500)
     - device: auto | cpu | cuda
     - cache_dir: Directory for the repo clone and checkpoint
-
------
-
-## §9. Bridge Scripts for Prior and Benchmark Datasets
-
-Three standalone bridge scripts (no Hydra; plain `argparse`) live at the cd_zoo
-repository root and run **any** registered cd_zoo method on three families of
-time-series data, scoring predictions against ground-truth graphs through
-cd_zoo's `benchmarking` / `score` pipeline. Because they live *inside* cd_zoo,
-Python places the cd_zoo root on `sys.path[0]`, so `from tools.method_loader
-import ...` binds cd_zoo's own package directly (no `sys.path` hacking needed
-for cd_zoo itself).
-
-| Script | Data source | Structure | Default |
-|---|---|---|---|
-| `run_method_on_prior.py` | `linear_new` prior grid | 91 cells `nvars{N}_lags{L}_ts512` (N∈2..16, L∈0..6), 5000 samples/cell | VAR |
-| `run_method_on_linear_test.py` | `linear_test` prior scenarios | 6 named edge-case scenarios (see below) | VAR |
-| `run_var_sweep.py` | `causal-benchmarks` registry | all 24 TS benchmark entries with a ground truth (~775 datasets) | VAR sweep |
-
-### Ground-truth orientation
-
-- **`linear_new` / `linear_test`** store GT in **companion form**:
-  `lagged_links[effect, cause, lag]` and `instant_links[effect, cause]` (source
-  `cause` acts on target `effect`). This is **exactly cd_zoo's `[effect, cause]`
-  convention, so no transpose is needed** (verified: VAR on `only_lagged` →
-  AUROC 0.99; on the `linear_new` grid → mean 0.915).
-- **`causal-benchmarks`** stores `adj[i,j]=1` ⟺ i causes j (`[cause, effect]`),
-  so `run_var_sweep.py` **transposes** each GT before scoring (verified: VAR on
-  `var_sl` → AUROC 1.0 with transpose, ~0.44 without).
-
-### The 6 `linear_test` scenarios
-
-Deliberately-designed edge cases (generated with `cp/cp_2/prior`):
-
-| Scenario | N | true lags | noise | lag density | inst density | design |
-|---|---|---|---|---|---|---|
-| `gauss_inst_unid` | 8 | 0 | gaussian | 0.00 | 0.04 | instantaneous-only, Gaussian (LiNGAM-unidentifiable) |
-| `many_lags` | 5 | 8 | gaussian | 0.93 | 0.00 | high lag order (8) |
-| `no_links` | 5 | 0 | gaussian | 0.00 | 0.00 | null model (no edges) |
-| `nvars20` | 20 | 3 | uniform | 0.27 | 0.05 | larger graph, uniform noise (LiNGAM-identifiable) |
-| `only_inst` | 5 | 0 | gaussian | 0.00 | 0.16 | instantaneous only |
-| `only_lagged` | 5 | 3 | gaussian | 0.79 | 0.00 | lagged only (no instant edges) |
-
-### Usage
-
-```bash
-# VAR on the linear_new grid (default: 200 samples/cell, all 91 cells)
-python run_method_on_prior.py
-
-# any method, more samples, restricted grid
-python run_method_on_prior.py --method dynotears --max-lag 3 --max-samples 500
-python run_method_on_prior.py --n-vars 5 10 --max-lags-range 0 4
-
-# VAR on the 6 linear_test edge-case scenarios
-python run_method_on_linear_test.py
-python run_method_on_linear_test.py --method varlingam --max-lag 8 --max-samples 100
-python run_method_on_linear_test.py --scenarios only_lagged many_lags
-
-# sweep VAR over every causal-benchmarks TS entry
-python run_var_sweep.py
-```
-
-### Reference results: VAR vs VARLiNGAM on `linear_test` (`max_lag=8`)
-
-VAR is the fast linear baseline (lagged-only); VARLiNGAM additionally recovers
-the instantaneous graph via non-Gaussian ICA. Run with `--max-lag 8` (the
-highest true lag count, needed for `many_lags`).
-
-| Scenario | N | true lags | noise | VAR lag AUROC | VLG lag AUROC | VLG inst AUROC | VAR time | VLG time |
-|---|---|---|---|---|---|---|---|---|
-| `gauss_inst_unid` | 8 | 0 | gaussian | NaN | NaN | 0.709 | 1.1s | 75.9s |
-| `many_lags` | 5 | 8 | gaussian | 0.983 | 0.993 | NaN | 0.6s | 26.6s |
-| `no_links` | 5 | 0 | gaussian | NaN | NaN | NaN | 0.7s | 37.1s |
-| `nvars20` | 20 | 3 | uniform | 0.870 | 0.968 | 0.857 | 0.9s | 175.9s |
-| `only_inst` | 5 | 0 | gaussian | NaN | NaN | 0.675 | 0.8s | 44.4s |
-| `only_lagged` | 5 | 3 | gaussian | 0.958 | 0.985 | NaN | 0.7s | 39.0s |
-
-Lagged-graph mean (3 datasets with lagged edges): VAR **0.937** vs VARLiNGAM
-**0.982** (VARLiNGAM wins 3/3). Findings:
-
-- **VARLiNGAM dominates on lagged graphs** — it exploits non-Gaussian noise for
-  better identifiability, most strikingly on `nvars20` (uniform noise → 0.968 vs
-  0.870).
-- **VARLiNGAM scores the instant graph; VAR cannot** (VAR returns
-  `instant=None`). On **uniform**-noise `nvars20` the instant graph is
-  LiNGAM-identifiable → 0.857; on **Gaussian**-noise `gauss_inst_unid` /
-  `only_inst` the instant orientation degrades to near-chance (0.71/0.68) — these
-  are the "unidentifiable" scenarios by design.
-- **NaN cases are structural, not failures**: lag AUROC is NaN on `lags=0`
-  datasets (empty lagged graph → one class); inst AUROC is NaN on
-  `inst_density=0` datasets (no instant edges). `no_links` (null model) is a
-  no-op for both methods.
-
-### Reference results: VAR sweep on `causal-benchmarks`
-
-`run_var_sweep.py` (default, `max_lag=3`) over all 24 TS entries with a ground
-truth: 775 datasets, all OK, **mean AUROC 0.617**. VAR-family synthetic entries
-score 1.0; `tcs` 0.91; `causaldynamics` 0.30–0.41; `aerosol_cloud` 0.0 (1-edge
-proxy GT). Full per-dataset results in
-`/home/datasets4/stein/cd_benchmark_performances/`.
-
-### Notes
-
-- The prior dataloader (`cp/cp_2/components/dataloader.py`) is imported via
-  `sys.path` from the sibling `cp` repo by `run_method_on_prior.py`. Because
-  `cp/cp_2` ships a top-level `tools.py` that collides with cd_zoo's `tools/`
-  package, that script imports cd_zoo's tools **first** so `sys.modules['tools']`
-  binds correctly before the `cp/cp_2` path is added.
-- For `max_lags == 0` cells the lagged (summary) graph is empty → AUROC is NaN
-  (one class) for lagged methods — expected.
-- For `many_lags` (true `max_lags=8`) pass `--max-lag 8` or the method is
-  under-lagged (VAR at `--max-lag 3` scores only 0.758 there vs 0.983 at 8).
-
-
