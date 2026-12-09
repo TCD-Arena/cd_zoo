@@ -1,3 +1,4 @@
+# Defaults: TCD-Arena grid (origin of the values unknown) (see docs/provenance.md)
 name: ntsnotears
 max_lag: 3 
 seed: 42

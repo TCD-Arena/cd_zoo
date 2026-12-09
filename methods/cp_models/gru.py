@@ -1,3 +1,5 @@
+# GRU architecture of Causal Pretraining (Stein et al. 2024, own code,
+# https://github.com/Gideon-Stein/CausalPretraining). See docs/provenance.md.
 import torch
 import torch.nn as nn
 

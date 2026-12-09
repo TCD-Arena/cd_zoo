@@ -1,2 +1,3 @@
+# Defaults: random_state ours (determinism) (see docs/provenance.md)
 name: ica_lingam
 random_state: 0

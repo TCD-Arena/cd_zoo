@@ -1,3 +1,4 @@
+# Defaults: TCD-Arena grid (see docs/provenance.md)
 name: var
 max_lag: 3
 absolute_coefficients: True

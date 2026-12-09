@@ -1,3 +1,4 @@
+# Defaults: order unknown, criterion/prune as varlingam (see docs/provenance.md)
 name: varma_lingam
 order: [3, 1]
 criterion: None

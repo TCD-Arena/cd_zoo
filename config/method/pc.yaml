@@ -1,3 +1,4 @@
+# Defaults: causal-learn defaults (see docs/provenance.md)
 name: pc
 alpha: 0.05
 indep_test: fisherz

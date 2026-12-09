@@ -1,3 +1,5 @@
+# Baselines from CausalRivers (Stein et al. 2025, own code) plus the direct
+# cross-correlation baseline of TCD-Arena. See docs/provenance.md.
 import numpy as np
 import pandas as pd
 

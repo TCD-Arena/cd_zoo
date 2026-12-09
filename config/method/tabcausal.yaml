@@ -1,3 +1,4 @@
+# Defaults: authors' release (see docs/provenance.md)
 name: tabcausal
 repo_id: LAMDA-Tabular/TabCausal
 checkpoint: checkpoints/tabcausal-base.pt

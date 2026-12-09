@@ -1,3 +1,4 @@
+# Defaults: max_lag unknown, pc_alpha tigramite default, orient_contemp ours (see docs/provenance.md)
 name: lpcmci
 max_lag: 3
 pc_alpha: 0.05

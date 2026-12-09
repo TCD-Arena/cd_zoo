@@ -1,2 +1,3 @@
+# Defaults: TCD-Arena grid (see docs/provenance.md)
 name: direct_crosscorr
 max_lag: 3

@@ -1,3 +1,4 @@
+# Defaults: TCD-Arena grid (see docs/provenance.md)
 name: dynotears
 max_lag: 3
 lambda_w: 0.1

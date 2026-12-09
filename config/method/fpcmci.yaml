@@ -1,3 +1,4 @@
+# Defaults: TCD-Arena grid (see docs/provenance.md)
 name: fpcmci
 max_lag: 3
 ci_test: "parcorr"  # options: "parcorr", "robust_parcorr"

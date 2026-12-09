@@ -1,3 +1,4 @@
+# Defaults: TCD-Arena grid; orient_contemp is ours (see docs/provenance.md)
 name: pcmciplus
 max_lag: 3
 ci_test: ${ci_test}

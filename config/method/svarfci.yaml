@@ -1,3 +1,4 @@
+# Defaults: unknown (see docs/provenance.md)
 name: svarfci
 max_lag: 5 
 ci_test: ${ci_test}

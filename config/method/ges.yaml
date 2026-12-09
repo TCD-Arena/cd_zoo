@@ -1,3 +1,4 @@
+# Defaults: causal-learn defaults (see docs/provenance.md)
 name: ges
 score_func: local_score_BIC
 maxP: null

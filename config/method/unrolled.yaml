@@ -1,3 +1,4 @@
+# Defaults: ours (see docs/provenance.md)
 name: unrolled
 base: avici          # any i.i.d. method: avici, arrow, cdfm, tabcausal, foundcause, causcale, lingam, ica_lingam, pc, ges, dagma, notears
 max_lag: 3

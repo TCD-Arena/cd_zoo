@@ -1,3 +1,4 @@
+# Defaults: authors' official defaults (see docs/provenance.md)
 name: foundcause
 n_runs: 10            # permutation-averaged passes (official default)
 max_samples: 5000     # row cap per pass (official default)

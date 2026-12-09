@@ -1,3 +1,4 @@
+# Defaults: lambda1 unknown, w_threshold ours (threshold-free scoring) (see docs/provenance.md)
 name: dagma
 loss_type: l2
 lambda1: 0.02

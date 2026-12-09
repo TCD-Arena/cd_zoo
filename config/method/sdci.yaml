@@ -1,2 +1,3 @@
+# Defaults: only released springs checkpoint (see docs/provenance.md)
 name: sdci
 cache_dir: methods/sdci_weights

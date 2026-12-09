@@ -1,3 +1,4 @@
+# Defaults: max_lag unknown, n_shuffles ours (speed), rest package defaults (see docs/provenance.md)
 name: ocse
 max_lag: 3
 method: standard

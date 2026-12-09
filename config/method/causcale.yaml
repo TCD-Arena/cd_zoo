@@ -1,3 +1,4 @@
+# Defaults: authors' official inference settings (see docs/provenance.md)
 name: causcale
 checkpoint: synthetic       # synthetic (10-500 nodes, linear + NN SCMs) | sergio (gene expression)
 sample_size: 1000           # rows are thinned with step N // sample_size (official inference script)

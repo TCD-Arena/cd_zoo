@@ -127,6 +127,7 @@ cd_zoo/
 ├── pyproject.toml, uv.lock           # uv environment (all methods except CDMI and FPCMCI)
 ├── validate_methods.py               # Behavioural validation of every method
 ├── validation_results/               # Latest validation output
+├── docs/provenance.md               # Where code, weights and default hyperparameters come from
 ├── docs/amortized_survey.md         # Survey of installable amortized methods
 ├── envs/cd_zoo_cdmi.yml              # Conda environment for CDMI (not in the uv environment)
 ├── scripts/                          # Scripts used throughout the TCD-Arena experiments
@@ -447,6 +448,8 @@ url={https://openreview.net/forum?id=MtdrOCLAGY}
 ## 📜 License
 
 This project is part of the TCD-Arena release. Please refer to the main repository for licensing information.
+The licences of the vendored code and of the method packages are listed in
+[`docs/provenance.md`](docs/provenance.md); cd_zoo vendors GPL-3.0 code (`methods/svar_tools.py`).
 
 ---
 

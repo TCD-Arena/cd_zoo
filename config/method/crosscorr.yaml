@@ -1,3 +1,4 @@
+# Defaults: CausalRivers baselines (see docs/provenance.md)
 name: crosscorr
 max_lag: 5
 filter_mode: none # highest_corr
