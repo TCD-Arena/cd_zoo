@@ -1,6 +1,5 @@
 """Run cd_zoo causal-discovery methods on `causal-benchmarks` datasets.
 
-This is the `causal-benchmarks` analogue of ``run_methods_on_causal_rivers.py``.
 Because ``causal_benchmarks`` is pip-installable and returns ready-to-use
 ``CausalDataset`` objects (``.data`` DataFrame + ``.true_graph`` adjacency),
 **no separate preparation/export step is needed** — data is loaded in-process
@@ -58,7 +57,8 @@ def main(cfg: DictConfig):
     cd_method = load_cd_method(cfg.method.name)
 
     # Load the benchmark entry (a list[CausalDataset]).
-    datasets = load_dataset(cfg.dataset)
+    dataset_kwargs = OmegaConf.to_container(cfg.dataset_kwargs, resolve=True)
+    datasets = load_dataset(cfg.dataset, **dataset_kwargs)
 
     # Keep datasets that have a ground-truth graph and 2-D (T x N) tabular data.
     usable = [ds for ds in datasets
@@ -101,7 +101,7 @@ def main(cfg: DictConfig):
             lagged_preds,
             instant_labs=None,                       # causal-benchmarks GT is summary-only
             instant_preds=instant_preds,
-            remove_autoregressive_for_lagged=False,
+            remove_autoregressive_for_lagged=cfg.remove_self_loops,
             verbose=cfg.verbose,
             per_sample_metrics=cfg.per_sample_metrics,
         )
@@ -112,13 +112,14 @@ def main(cfg: DictConfig):
     print(final)
 
     # ---- save ------------------------------------------------------------- #
-    p = (Path(cfg.save_path) / "causal_benchmarks" / cfg.dataset
+    run_id = "_".join([cfg.dataset] + [f"{k}={v}" for k, v in sorted(dataset_kwargs.items())])
+    p = (Path(cfg.save_path) / "causal_benchmarks" / run_id
          / cfg.method.name / "best_run")
     p.mkdir(parents=True, exist_ok=True)
 
     run_time = datetime.datetime.now() - start
     final.loc["runtime"] = run_time
-    final.loc["dataset"] = cfg.dataset
+    final.loc["dataset"] = run_id
     final.loc["method"] = cfg.method.name
     final.to_csv(p / "scoring.csv")
     with open(p / "config.yaml", "w") as f:

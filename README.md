@@ -103,7 +103,6 @@ Additional functionality can be found below.
 cd_zoo/
 ├── benchmark.py                      # Main benchmarking script for TCD-Arena style evaluation
 ├── example_run.py                    # Example usage script for simple data formats
-├── run_methods_on_causal_rivers.py   # Script for CausalRivers dataset (⚠️ Data not available.)
 ├── run_methods_on_causal_benchmarks.py # Script for the `causal-benchmarks` package (TS datasets, in-process)
 ├── simple_usage.ipynb                # Trivial tutorial notebook
 ├── methods/                          # Causal discovery method implementations
@@ -131,7 +130,6 @@ cd_zoo/
 │   ├── cd_zoo_cdmi.yml               # CDMI
 │   └── cd_zoo_basic.yaml, cd_zoo_torch.yaml # superseded by the uv environment
 ├── scripts/                          # Scripts used throughout the TCD-Arena experiments
-│   ├── execute_all_for_causal_rivers.sh # Run methods on CausalRivers dataset
 │   ├── execute_nl_ci_tests.sh        # Test nonlinear CI tests
 │   └── run_all_methods_on_data_release.sh # Run all methods on a TCD-Arena data release
 ```
@@ -358,36 +356,34 @@ The benchmarking framework follows a systematic process:
 - Results organized by timestamp and experiment configuration
 
 
-### 6. CausalRivers Integration
+### 6. CausalRivers
 
-The suite includes complete integration with the CausalRivers benchmark:
+CausalRivers runs through the `causal-benchmarks` package (§7), which loads the
+graphs and discharge series from a local CausalRivers checkout:
 
 ```bash
+# once: clone CausalRivers next to cd_zoo, fetch the data and generate the graph sets
+git clone https://github.com/CausalRivers/causalrivers ../causalrivers
+cd ../causalrivers
+wget https://github.com/CausalRivers/benchmark/releases/download/First_release/product.zip
+unzip product.zip && rm product.zip
+uv run --project ../cd_zoo python 0_generate_datasets.py   # all graph sets (needs hydra + networkx only)
+cd ../cd_zoo
 
-# Clone causalrivers
-git clone https://github.com/CausalRivers/causalrivers
-
-# Install CausalRivers environment
-./install.sh
-conda activate causalrivers
-
-# Generate benchmark datasets
-cd causalrivers
-python 0_generate_datasets.py
-
-# Transfer samples to TCD-Format by running: 
-cd ..
-python prepare_causal_rivers.py
-
-# Execute methods: 
-python run_methods_on_causal_rivery.py
-
-
-# Run benchmarking
-python benchmark.py method=var \
-    data_path=product/rivers_ts_east_germany.csv \
-    method.max_lag=5
+# VAR on the paper's confounder_3 / East Germany set, processed as in the paper
+python run_methods_on_causal_benchmarks.py dataset=causalrivers_paper \
+    +dataset_kwargs.dataset=confounder_3 +dataset_kwargs.resolution=6h +dataset_kwargs.scale=false \
+    remove_self_loops=true method=var method.max_lag=3
 ```
+
+The `causalrivers_paper` entry processes the data exactly as the paper's experiments
+(`CausalRivers/experiments`): `scale` is the paper's `normalize`, `resolution` its
+resolution, and the whole series is used. Self-links are dropped before scoring, as in
+the paper. With these settings VAR reproduces the paper's exported AUROCs exactly
+(joint and per-sample, all 40 grid points of `confounder_3` and `root_cause_3`).
+The `1_random_*` graph sets are sampled without a seed, so a fresh generation differs
+from the paper's; the other sets are deterministic. The loader finds the checkout at `../causalrivers` or via `CAUSALRIVERS_REPO`.
+`causalrivers_saxony_512` is the fixed Saxony test set used by Tessera.
 
 
 ### 7. Causal-Benchmarks Integration
@@ -413,6 +409,10 @@ python run_methods_on_causal_benchmarks.py --multirun \
 ```
 
 Notes:
+- `dataset_kwargs` are passed to the entry's loader (add keys with `+dataset_kwargs.<key>=...`);
+  they are part of the results folder name.
+- `remove_self_loops=true` drops the diagonal from labels and predictions before scoring.
+- Lagged predictions are collapsed to the summary graph with the max over lags (`SG_max`).
 - cd_zoo methods are **time-series** methods; point the script at time-series
   entries (`causal_benchmarks.list_datasets()` with `domain == "timeseries"`).
 - The script groups datasets by node count, so collections with variable *N*

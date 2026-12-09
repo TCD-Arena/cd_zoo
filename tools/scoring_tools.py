@@ -299,12 +299,13 @@ def score(
     
     # match the dimensions of preds and labs if necessary
     if preds.ndim == 3 and labs.ndim == 4:
-        # preds are summary graphs, labs are lagged graphs
-        # collapse the lag dimension (any link over lags; binarised below)
-        labs = labs.sum(axis=3)
+        # preds are summary graphs, labs are lagged graphs: a link exists if it
+        # exists at any lag (signed coefficients could cancel in a sum)
+        labs = (labs != 0).any(axis=3)
     elif preds.ndim == 4 and labs.ndim == 3:
-        preds = preds.sum(axis=3)
-        
+        # labs are summary graphs: collapse the predicted lags with max (SG_max)
+        preds = preds.max(axis=3)
+
     # to bool for binary classification
     labs = labs != 0
     instant_labs = instant_labs != 0
