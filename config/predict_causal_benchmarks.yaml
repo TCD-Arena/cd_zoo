@@ -5,8 +5,9 @@ defaults:
 
 # `causal-benchmarks` registry entry name. List candidates with:
 #   python -c "import causal_benchmarks as cb; print(cb.list_datasets()[['name','domain','ground_truth']].to_string())"
-# Prefer time-series entries with a ground truth (cd_zoo methods are TS methods).
-dataset: "var_sl"
+# Use time-series methods on time-series entries and i.i.d. methods on i.i.d. entries.
+# The default is generated on the fly (no download).
+dataset: "lorenz96"
 # Keyword arguments for the entry's loader, e.g. for CausalRivers:
 #   dataset=causalrivers_paper +dataset_kwargs.dataset=confounder_3 +dataset_kwargs.resolution=6h
 dataset_kwargs: {}
@@ -22,5 +23,4 @@ save_name: "causal_benchmarks_results/"
 save_path: ${save_name}
 run_name: ${hydra:job.num}
 verbose: 1
-per_sample_metrics: True
 save_predictions: False

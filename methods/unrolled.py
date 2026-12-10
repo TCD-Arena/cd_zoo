@@ -35,7 +35,7 @@ Config (``config/method/unrolled.yaml``)
 
 Usage::
 
-    python benchmark.py method=unrolled method.base=avici method.max_lag=3
+    python run_methods_on_causal_benchmarks.py method=unrolled method.base=avici method.max_lag=3
 """
 import os
 

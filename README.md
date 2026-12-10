@@ -22,35 +22,27 @@ While this repo can be used in a standalone manner, if you want to work in the T
 
 ## 📋 Overview
 
-This repository provides a unified framework for evaluating causal discovery algorithms. It focuses on **time-series** methods but also includes several **i.i.d.** (non-time-series) methods. It includes:
+This repository puts causal discovery methods behind one interface and runs them on data in
+several formats. It focuses on **time-series** methods and also includes **i.i.d.**
+(non-time-series) methods. Scoring is not part of cd_zoo: predictions are scored by the
+[`causal-benchmarks`](https://github.com/Gideon-Stein/CD_benchmarks) package, which also
+provides the benchmark datasets.
 
-1. **Unified Benchmarking Framework**: Standardized evaluation pipeline for causal discovery methods
-2. **33 Causal Discovery Methods**: Implementations and wrappers arround state-of-the-art algorithms to provide a consistent interface
-3. **Flexible Data Formats**: Support for multiple input/output formats (split, joint, TCD-Arena)
-4. **Hydra Configuration Management**: Easy experiment configuration and hyperparameter tuning
-5. **Comprehensive Evaluation Tools**: Multiple scoring metrics (F1, precision, recall, SHD, ROC-AUC)
-6. **Batch Processing**: Scripts for large-scale parallel experiments
+1. **33 causal discovery methods**: implementations and wrappers around state-of-the-art
+   algorithms with one interface, `run_<name>(data, cfg) -> (lagged, instant)`
+2. **Several data formats**: your own CSV files (split or joint), TCD-Arena numpy folders,
+   and every dataset of `causal-benchmarks`
+3. **Hydra configuration**: one config file per method, command-line overrides and multirun
+   sweeps over methods, hyperparameters and datasets
+4. **Method validation**: `validate_methods.py` checks every wrapper on small synthetic data
+   with known graphs
 
 **Key Features:**
-- ✅ Supports both classical (VAR, VARLiNGAM, PC, LiNGAM, GES, DAGMA, LPCMCI, oCSE) and modern deep learning methods (AVICI, Causal Pretraining)
-- ✅ Covers both **time-series** (VAR, PCMCI+, LPCMCI, DYNOTEARS, LCM, SDCI, oCSE, …) and **i.i.d.** (LiNGAM, PC, GES, NOTEARS, DAGMA, AVICI, CDFM, Arrow, TabCausal, FoundCause, CauScale) causal discovery
-- ✅ Splits lagged and instantaneous causal relationships during evaluation
-- ✅ Per-sample and aggregate evaluation metrics
-- ✅ Easy integration of new methods via standardized interface
-- ✅ Compatible with TCD-Arena benchmarking framework
-
-
-### If you run this repo as a drop in replacement in TCD arena run: 
-
-```bash
-./cd_zoo/scripts/run_all_methods_on_data_release.sh --method varlingam # Beware this runs ALL datasets. 
-# You can restrict the data by either
-./cd_zoo/scripts/run_all_methods_on_data_release.sh --method varlingam string_that_should_be_contained_in_violation_name (e.g. obs)
-#Or
-./cd_zoo/scripts/run_all_methods_on_data_release.sh --method varlingam string_that_should_be_contained_in_violation_name (e.g. obs) maximum_number_of_datasets
-```
-
-Additional functionality can be found below.
+- ✅ Classical (VAR, VARLiNGAM, PC, LiNGAM, GES, DAGMA, LPCMCI, oCSE) and deep learning methods (AVICI, Causal Pretraining, LCM, ...)
+- ✅ **Time-series** (VAR, PCMCI+, LPCMCI, DYNOTEARS, LCM, SDCI, oCSE, …) and **i.i.d.** (LiNGAM, PC, GES, NOTEARS, DAGMA, AVICI, CDFM, Arrow, TabCausal, FoundCause, CauScale) causal discovery
+- ✅ Methods return lagged and instantaneous links separately, as scores (not thresholded graphs)
+- ✅ Easy integration of new methods via the standard interface
+- ✅ Runs the TCD-Arena benchmark through the `tcd_arena` entry of `causal-benchmarks`
 
 
 ## 🎯 Current Causal Discovery Methods Overview
@@ -102,24 +94,24 @@ Additional functionality can be found below.
 
 ```
 cd_zoo/
-├── benchmark.py                      # Main benchmarking script for TCD-Arena style evaluation
-├── example_run.py                    # Example usage script for simple data formats
-├── run_methods_on_causal_benchmarks.py # Run methods on `causal-benchmarks` entries (incl. CausalRivers)
+├── run_methods_on_causal_benchmarks.py # Bridge to `causal-benchmarks`: run methods on its entries (TCD-Arena, CausalRivers, ...)
+├── example_run.py                    # Example script for your own files (split / joint CSV)
 ├── simple_usage.ipynb                # Trivial tutorial notebook
 ├── methods/                          # Causal discovery method implementations
 │   ├── var.py         # Classical time series methods
 │   ├──...
 ├── config/                           # Hydra configuration files
-│   ├── benchmark.yaml                # Main benchmark configuration
-│   ├── example_run.yaml              # Simple run configuration
+│   ├── predict_causal_benchmarks.yaml # Configuration of run_methods_on_causal_benchmarks.py
+│   ├── example_run.yaml              # Configuration of example_run.py
 │   ├── method/                       # Method-specific configurations
 │   ├── ci_test/                      # Conditional independence test configurations
 │   └── data_preprocess/              # Data preprocessing configurations
-├── tools/                            # Utility functions and scoring tools
+├── tools/                            # Utility functions (scoring lives in `causal_benchmarks.metrics`)
 │   ├── tools.py                      # Core utilities
-│   ├── scoring_tools.py              # Evaluation metrics
-│   ├── method_loader.py              # Dynamic method loading
-│   └── helpers.py                    # Helper functions
+│   ├── method_loader.py              # Method registry (and which methods are i.i.d.)
+│   ├── paths.py                      # Resolves weight / cache paths relative to the repo
+│   └── helpers.py                    # Loaders for the local file formats, preprocessing
+├── tests/                            # pytest suite (registry, formats, end-to-end runs)
 ├── sample_datasets/                  # Example datasets in different formats
 │   ├── split_format/                 # Per-sample file format
 │   ├── joint_format/                 # Batch processing format
@@ -130,9 +122,6 @@ cd_zoo/
 ├── docs/provenance.md               # Where code, weights and default hyperparameters come from
 ├── docs/amortized_survey.md         # Survey of installable amortized methods
 ├── envs/cd_zoo_cdmi.yml              # Conda environment for CDMI (not in the uv environment)
-├── scripts/                          # Scripts used throughout the TCD-Arena experiments
-│   ├── execute_nl_ci_tests.sh        # Test nonlinear CI tests
-│   └── run_all_methods_on_data_release.sh # Run all methods on a TCD-Arena data release
 ```
 
 ## 🔧 Installation & Setup
@@ -142,12 +131,14 @@ cd_zoo/
 One [uv](https://docs.astral.sh/uv/) environment (`pyproject.toml` + `uv.lock`, Python 3.11) runs all methods except CDMI and FPCMCI:
 
 ```bash
+# cd_zoo needs the causal-benchmarks package (scoring + datasets) in the folder next to it
+git clone https://github.com/Gideon-Stein/CD_benchmarks causal_benchmarks
 git clone https://github.com/TCD-Arena/cd_zoo
 cd cd_zoo
 uv sync                         # all methods except AVICI
 uv sync --extra avici           # + AVICI (JAX)
-uv sync --all-extras            # + causal-benchmarks, expected at ../causal_benchmarks
-uv run python validate_methods.py
+uv run pytest                   # quick checks: registry, data formats, end-to-end runs (~10 s)
+uv run python validate_methods.py   # behaviour of every method (slow)
 ```
 
 Notes on the pins (see comments in `pyproject.toml`): `numpy<2` (AVICI, LCM, TabCausal),
@@ -207,12 +198,18 @@ uv run python validate_methods.py --summary-from validation_results/validation.c
 
 ## 📊 Supported Data Formats
 
-The framework supports three input formats for maximum flexibility:
+cd_zoo reads data in four ways. `example_run.py` reads two CSV formats for your own data
+(split and joint). `run_methods_on_causal_benchmarks.py`, the bridge to `causal-benchmarks`,
+reads TCD-Arena numpy folders (`tcd_arena` with `data_dir=`) and every registered dataset
+of that package (see [Causal-Benchmarks Integration](#causal-benchmarks-integration)). All
+four are loaded into the same dataset objects and scored by `causal-benchmarks`.
 
 ### Format 1: Split Files (Per-Sample Processing)
 **Structure**: Individual files for each sample
 - **Time Series File**: `<i>_data.csv`, rows = time steps, columns = variables
-- **Labels File**: `<i>_label.csv`, boolean adjacency matrix `[effect, cause]`
+- **Labels File**: `<i>_label.csv`, boolean adjacency matrix `[effect, cause]` (summary graph)
+- **Optional**: `<i>_lagged_label.npy`, per-lag graph `[effect, cause, lag]`, and `<i>_instant_label.csv`, instantaneous graph `[effect, cause]`; with them the per-lag (`WCG`) and instantaneous (`INST`) graphs are scored too
+- **Run**: `python example_run.py data_path=<folder>/` (`loading_mode=single`, the default)
 - **Use Case**: Individual sample analysis, debugging, small-scale experiments
 - **Example**: `sample_datasets/split_format/`
 
@@ -229,6 +226,7 @@ split_format/
 **Structure**: Combined files for multiple samples
 - **Time Series CSV**: one column per variable (named by node id) over a shared time index
 - **Labels Pickle**: list of NetworkX graphs (one per sample); each sample uses the columns of its graph's nodes
+- **Run**: `python example_run.py loading_mode=joint data_path=<folder>/`
 - **Use Case**: Multi-sample processing, efficient batch evaluation
 - **Example**: `sample_datasets/joint_format/`
 
@@ -244,9 +242,9 @@ joint_format/
 - **Directory hierarchy**: `main_folder/violation_type/data_regime_and_level/files`
 - **Data structure**: Numpy arrays for efficient batch processing + config
 - **Use Case**: Large-scale benchmarking across multiple data regimes and violation types
-- **Example**: Used in `benchmark.py` script
+- **Example**: `sample_datasets/no_violation_small/`, read by the `tcd_arena` entry of `causal-benchmarks`
 
-**Directory structure** (`benchmark.py` loads `data_base_path/ds_name/<which_dataset>/`):
+**Directory structure** (`dataset=tcd_arena +dataset_kwargs.data_dir=<scenario folder>` loads every run in it; `+dataset_kwargs.run=<n>` picks one):
 ```
 tcd_arena_format/
 ├── no_violation_small/          # violation type + size (e.g. small graphs, no violations)
@@ -262,13 +260,13 @@ tcd_arena_format/
     └── ...
 ```
 For assumption-violation datasets, `Y.npy` and `instant_links.npy` carry an extra
-dimension after `n_samples` (graph changes during generation); `benchmark.py`
-averages over it.
+dimension after `n_samples` (graph changes during generation); the ground truth
+is the union over it.
 
 
 ## 🚀 Quick Start
 
-### Four Ways to Get Started
+### Three Ways to Get Started
 
 #### 1. Trivial Tutorial
 ```bash
@@ -276,7 +274,7 @@ jupyter notebook simple_usage.ipynb
 ```
 You can explore basic usage with guided examples in the notebook.
 
-#### 2. Simple Example Run
+#### 2. Simple Example Run (your own files)
 ```bash
 # Run with custom method and dataset
 python example_run.py \
@@ -290,43 +288,77 @@ Supported loading modes:
 - `loading_mode="single"`: Load individual sample files
 - `loading_mode="joint"`: Load batch files (CSV + pickle)
 
-#### 3. TCD-Arena Style Benchmarking
+`example_run.py` prints the score table; it does not save results.
+
+#### 3. Benchmark Datasets (TCD-Arena, CausalRivers, ...)
 ```bash
-# Run full benchmark on a dataset folder
-python benchmark.py \
-    method=var \
-    data_path="/path/to/dataset/folder" \
-    which_dataset=0
+# One scenario of the TCD-Arena release (downloaded once by causal-benchmarks) ...
+python run_methods_on_causal_benchmarks.py dataset=tcd_arena method=var \
+    +dataset_kwargs.violation=obs_shock +dataset_kwargs.level=5
+
+# ... or a local folder in TCD-Arena format (one run of it)
+python run_methods_on_causal_benchmarks.py dataset=tcd_arena method=var \
+    +dataset_kwargs.data_dir=/path/to/scenario/folder +dataset_kwargs.run=0
 ```
 
-#### 4. Batch Processing with Scripts
-```bash
-
-# If you run this as a drop in replacement in TCD arena run: 
-./cd_zoo/scripts/run_all_methods_on_data_release.sh --method varlingam # Beware this runs ALL datasets. 
-# You can restrict the data by either
-./cd_zoo/scripts/run_all_methods_on_data_release.sh --method varlingam string_that_should_be_contained_in_violation_name (e.g. obs)
-#Or
-./cd_zoo/scripts/run_all_methods_on_data_release.sh --method varlingam string_that_should_be_contained_in_violation_name (e.g. obs) maximum_number_of_datasets
-
-```
+To sweep, use Hydra multirun (`-m`) with comma-separated values, e.g.
+`python run_methods_on_causal_benchmarks.py -m dataset=tcd_arena method=var,pcmciplus method.max_lag=1,3,5 +dataset_kwargs.violation=obs_shock`.
 
 
 ## 📂 General Workflow
 
 1. **Load** the data (split, joint or TCD-Arena format, or a `causal-benchmarks` entry) and,
-   for the example formats, optionally drop trailing NaNs, normalise and cut (`config/data_preprocess/basic.yaml`).
+   in `example_run.py`, drop trailing NaNs, standardize and cut it (`config/data_preprocess/basic.yaml`).
 2. **Run** the method chosen with `method=<name>` (`tools/method_loader.py`); its
    hyperparameters come from `config/method/<name>.yaml` and can be overridden on the
    command line or swept with Hydra multirun. Every method has the interface
    `run_<name>(data, cfg) -> (lagged, instant)`: `data` is an ndarray `(vars, time)` or a
    DataFrame `(time, vars)`; `lagged` is `[effect, cause, lag]` (or a summary graph
    `[effect, cause]` for i.i.d. methods), `instant` is `[effect, cause]` or `None`.
-3. **Score** with `tools/scoring_tools.py:score` (AUROC, max F1, max accuracy, min SHD,
-   with their thresholds and null-model baselines; joint and per sample) on up to four
-   views: `SG_max` (summary graph, max over lags), `WCG` (window graph, per lag),
-   `SG_mean` (summary graph, mean over lags) and `INST` (instantaneous graph).
-4. **Save** `scoring.csv`, the resolved `config.yaml` and optionally the predictions.
+3. **Score**: cd_zoo does no scoring itself. It hands the predictions to
+   `causal_benchmarks.metrics.score_datasets`, which builds the labels and scores up to
+   three views: `SG_max` (summary graph: a link at any lag, lag 0 included; lagged
+   predictions are collapsed with the max over lags), and for datasets with such labels
+   `WCG` (window graph, per lag) and `INST` (instantaneous graph). Each view is judged in two ways: per graph, every graph
+   with its own best threshold (`AUROC graph`, `nAUPRC graph`, `Max F1 graph`,
+   `nSHD graph`, averaged over the graphs), and jointly, with one threshold for all
+   graphs (`AUROC Joint`, `Max F1 Joint`, `nSHD Joint`, their thresholds and the
+   precision / recall / false-positive rate at them). Thresholds are exact, so the
+   numbers depend only on the order of a method's scores. See the Scoring section of the
+   `causal-benchmarks` README.
+4. **Save** `scoring.csv`, the resolved `config.yaml` and optionally the predictions
+   (`run_methods_on_causal_benchmarks.py`; `example_run.py` prints the table).
+
+### Configuration
+
+Options are set as `key=value` on the command line. Both scripts share `method` (its
+hyperparameters are `method.<name>=...`, see `config/method/<method>.yaml`), `ci_test`
+(conditional-independence test of the constraint-based methods, `config/ci_test/`) and
+`verbose` (print progress per sample).
+
+`run_methods_on_causal_benchmarks.py` (`config/predict_causal_benchmarks.yaml`):
+
+| Option | Default | Meaning |
+|---|---|---|
+| `dataset` | `lorenz96` | name of a `causal-benchmarks` entry |
+| `dataset_kwargs` | `{}` | arguments of the entry's loader, added with `+dataset_kwargs.<key>=<value>`; e.g. for `tcd_arena`: `data_dir`, `run`, `violation`, `size`, `level`, `max_systems` |
+| `restrict_to_n_steps` | `-1` | use only the first N time steps of every series |
+| `include_instantaneous` | `True` | count a method's instantaneous prediction as lag 0 of the summary graph |
+| `remove_self_loops` | `False` | score without self-links (the diagonal) |
+| `save_path` | `causal_benchmarks_results/` | results folder |
+| `save_predictions` | `False` | also save the raw predictions (`preds.p`) |
+
+`example_run.py` (`config/example_run.yaml`):
+
+| Option | Default | Meaning |
+|---|---|---|
+| `loading_mode` | `single` | `single` (split format) or `joint` |
+| `data_path` | `sample_datasets/split_format/` | folder with the files |
+| `index_col` | `0` | index column of the data CSV |
+| `only_single_sample_index` | `-1` | run only the sample at this position (`-1`: all) |
+| `data_preprocess.remove_trailing_nans` | `true` | drop the rows before the first and after the last row without NaNs |
+| `data_preprocess.normalize` | `true` | standardize every variable |
+| `data_preprocess.cut_at` | `50000` | keep at most this many time steps |
 
 ### CausalRivers
 
@@ -360,24 +392,21 @@ from the paper's; the other sets are deterministic. The loader finds the checkou
 
 ### Causal-Benchmarks Integration
 
-The suite integrates with the [`causal-benchmarks`](https://github.com/) package
-(a sibling thesis project exposing ~190 causal-discovery benchmark datasets with
+The suite integrates with the [`causal-benchmarks`](https://github.com/Gideon-Stein/CD_benchmarks) package
+(a sibling project exposing ~190 causal-discovery benchmark datasets with
 ground-truth graphs through a single `CausalDataset` interface). Because
 `causal-benchmarks` is pip-installable and returns ready-to-use objects
 (`.data` DataFrame + `.true_graph` adjacency), **no preparation/export step is
-needed** — data is loaded in-process and fed straight into `benchmarking()` /
-`score()`:
+needed** — data is loaded in-process, cd_zoo runs the method (`benchmarking()`), and
+`causal_benchmarks.metrics.score_datasets` does all the scoring:
 
 ```bash
-# install the benchmark package (once; expects ../causal_benchmarks)
-uv sync --all-extras
-
 # run one method on one benchmark entry
-python run_methods_on_causal_benchmarks.py dataset=var_sl method=var
+python run_methods_on_causal_benchmarks.py dataset=lorenz96 method=var
 
 # sweep methods × datasets with Hydra multirun
 python run_methods_on_causal_benchmarks.py --multirun \
-    dataset=netsim,var_sl,kuramoto,lorenz96 method=var,direct_crosscorr
+    dataset=netsim,tcd_arena,kuramoto,lorenz96 method=var,direct_crosscorr
 ```
 
 Notes:
@@ -386,17 +415,25 @@ Notes:
 - Results go to `causal_benchmarks_results/causal_benchmarks/<dataset>[_<kwargs>]/<method>/<job>_<timestamp>/`
   (`scoring.csv`, `config.yaml`, and with `save_predictions=true` a `preds.p` holding
   `{n_nodes: (lagged, instant)}`).
-- `remove_self_loops=true` drops the diagonal from labels and predictions before scoring.
+- `remove_self_loops=true` scores without the diagonal (default `false`). `true_graph`
+  never contains self-links. For `tcd_arena` they are taken from its per-lag labels, so
+  they are scored correctly. For entries whose source system has self-links that no label
+  shows (`ds.n_self_links`: CausalTime, NetSim, ...) the scorer warns, because a predicted
+  self-link then counts as a false positive.
 - Lagged predictions are collapsed to the summary graph with the max over lags (`SG_max`).
   A method's instantaneous prediction counts as lag 0 (`include_instantaneous=true`, the
   default), since the summary ground truth includes same-time links.
-- cd_zoo methods are **time-series** methods; point the script at time-series
-  entries (`causal_benchmarks.list_datasets()` with `domain == "timeseries"`).
-- The script groups datasets by node count, so collections with variable *N*
-  (e.g. `netsim`, `tcs`, `causal_audit`) are scored per group automatically.
+- `tcd_arena` also gets `WCG` (per lag) and `INST` (instantaneous) columns, from the
+  per-lag and instantaneous labels of the entry.
+- Match method and data: time-series methods for time-series entries, i.i.d. methods for
+  i.i.d. entries (`causal_benchmarks.list_datasets()` has a `domain` column). The script
+  warns when a time-series method is pointed at i.i.d. data.
+- Collections with variable *N* (e.g. `netsim`, `tcs`, `causal_audit`) give one table:
+  the methods run per node count, the scorer handles graphs of different size.
 - **Orientation**: `causal-benchmarks` stores `adj[i,j]=1` ⟺ *i causes j*
-  (`[cause, effect]`); cd_zoo scores `[effect, cause]`, so the script transposes
-  each ground truth before scoring (verified: VAR on `var_sl` → AUROC 1.0).
+  (`[cause, effect]`); cd_zoo methods write `[effect, cause]`, which the script tells the
+  scorer (`orientation="effect_cause"`; verified: VAR-LiNGAM on the 800 baseline systems
+  of `tcd_arena` → summary AUROC 0.98, with the wrong orientation 0.59).
 
 
 ---
@@ -421,9 +458,9 @@ We welcome contributions to the Causal Discovery Zoo! Here's how you can help:
 1. Create method implementation in `methods/your_method.py`
 2. Implement the standard interface: `def run_your_method(data_sample, cfg)`
 3. Add a configuration file in `config/method/your_method.yaml`
-4. Update method loader in `tools/method_loader.py.`
+4. Add it to `METHOD_REGISTRY` in `tools/method_loader.py` (and to `IID_METHODS` if it is an i.i.d. method)
 5. Register it in `SPECS` in `validate_methods.py` and check that `uv run python validate_methods.py --methods your_method` passes
-6. Extend the documentation
+6. Add it to the methods table and the detailed descriptions in this README; `uv run pytest` checks that registry, configs and table agree
 
 
 ## 📄 Citation

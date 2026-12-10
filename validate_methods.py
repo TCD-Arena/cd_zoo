@@ -64,7 +64,7 @@ import time
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import roc_auc_score
+from causal_benchmarks.metrics import ranking_metrics
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
@@ -261,10 +261,8 @@ def _offdiag(n):
 
 
 def auroc(truth, pred, mask):
-    t, p = truth[mask].ravel(), pred[mask].ravel()
-    if t.min() == t.max():
-        return np.nan
-    return roc_auc_score(t, p)
+    # the shared scorer of causal_benchmarks; nan with a single class
+    return float(ranking_metrics(pred[mask].ravel(), truth[mask].ravel())["auroc"][0])
 
 
 def summary_of(lagged):

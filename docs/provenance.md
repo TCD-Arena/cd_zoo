@@ -66,9 +66,12 @@ Licences of the weights themselves: unknown unless the model card states one (Ca
 
 ## 3. Hyperparameter defaults (`config/method/*.yaml`)
 
-**TCD-Arena grid** = the search space of the TCD-Arena experiments in
-`scripts/run_all_methods_on_data_release.sh`. There, `max_lag` comes from the dataset folder
-name: `big` 2/4/6, `small` 1/3/5, `tiny` 1/2/3, `large` 3 (CP is fixed at 3).
+**TCD-Arena grid** = the search space of the TCD-Arena experiments (the sweep script,
+`scripts/run_all_methods_on_data_release.sh`, was removed in December 2026; the grid of each
+method is in the table). There, `max_lag` came from the dataset folder name: `big` 2/4/6,
+`small` 1/3/5, `tiny` 1/2/3, `large` 3 (CP is fixed at 3), and NTS-NOTEARS ran on the first
+33 systems of each run. The nonlinear CI test GPDC was run for `pcmci` and `pcmciplus`
+(`reset_lagged_links` ∈ {True, False}) with `max_lag=3` on `nl_rbf_small` and `nl_comp_small`.
 **ours** = a choice made in cd_zoo, with the reason given.
 
 | Method | Default | Source |

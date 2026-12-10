@@ -1,9 +1,10 @@
 import numpy as np
 import pandas as pd
 
-from os import listdir
-from os.path import isfile, join
 import pickle
+from pathlib import Path
+
+from causal_benchmarks import CausalDataset
 import matplotlib.pyplot as plt
 import matplotlib as mpl
 
@@ -50,78 +51,93 @@ def remove_trailing_nans(sample_prep):
     return sample_prep
 
 
-def load_single_samples(cfg):
-    # Load data. replace this here if necessary.
-    onlyfiles = [f for f in listdir(cfg.data_path) if isfile(join(cfg.data_path , f))]
-    test_data = sorted([x for x in onlyfiles if "data" in x])
-    test_labels = sorted([x for x in onlyfiles if "label" in x])
+# --------------------------------------------------------------------------- #
+# Local file formats -> causal_benchmarks.CausalDataset                        #
+# --------------------------------------------------------------------------- #
+# cd_zoo writes graphs as [effect, cause]; CausalDataset.true_graph is
+# [cause, effect] (true_graph[i, j] = 1 means i -> j), so labels are transposed
+# here. Scoring is done by causal_benchmarks from these objects.
+def _dataset(name, data, summary=None, lagged=None, instant=None, source=None):
+    """``summary`` / ``instant``: ``[effect, cause]``; ``lagged``: ``[effect, cause, lag]``."""
+    meta = {"source_url": source, "license": None}
+    parts = []
+    if summary is not None:
+        parts.append(np.asarray(summary) != 0)
+    if lagged is not None:
+        lagged = np.asarray(lagged) != 0
+        meta["lagged_graph"] = lagged.transpose(1, 0, 2).astype(np.int8)     # (cause, effect, lag)
+        parts.append(lagged.any(axis=2))
+    if instant is not None:
+        instant = np.asarray(instant) != 0
+        meta["instantaneous_graph"] = instant.T.astype(np.int8)              # (cause, effect)
+        parts.append(instant)
+    if not parts:
+        raise ValueError(f"'{name}' has no label")
+    graph = np.any(parts, axis=0).T.astype(int)                              # a link in any label
+    data = data.rename(columns=str)
+    return CausalDataset(name=name, domain="timeseries", origin="synthetic", data=data,
+                         true_graph=graph, var_names=list(data.columns), metadata=meta)
 
-    if cfg.only_single_sample_index >= 0:
-        test_data = test_data[cfg.only_single_sample_index : cfg.only_single_sample_index + 1]
-        test_labels = test_labels[cfg.only_single_sample_index : cfg.only_single_sample_index + 1]
 
-    test_data = [
-        pd.read_csv(cfg.data_path + sample, index_col=0) for sample in test_data  # (time, vars)
-    ]
-    test_labels = [
-        pd.read_csv(cfg.data_path + sample, index_col=0).astype(bool).values
-        for sample in test_labels
-    ]
-
-    return test_data, test_labels
+def _select(items, sample):
+    if sample is None or int(sample) < 0:
+        return items
+    return items[int(sample): int(sample) + 1]
 
 
-def load_joint_samples(cfg, index_col="datetime"):
+def load_split_csv(path, sample=None, index_col=0):
+    """Split format: one sample per file set in the folder ``path``.
+
+    * ``<i>_data.csv``: rows = time steps, columns = variables;
+    * ``<i>_label.csv``: summary graph ``[effect, cause]`` (non-zero = link);
+    * optional ``<i>_lagged_label.npy``: per-lag graph ``[effect, cause, lag]``
+      (lags ``1..L``) and ``<i>_instant_label.csv``: instantaneous graph
+      ``[effect, cause]``. With them the per-lag and instantaneous graphs are
+      scored as well; the summary label may then be left out.
+
+    ``sample``: load only the sample at this position. Returns a list of
+    :class:`causal_benchmarks.CausalDataset`.
     """
-    Loads and transforms the data.
-    if you have an index_col= specify it.
+    folder = Path(path)
+    stems = sorted((f.name[: -len("_data.csv")] for f in folder.glob("*_data.csv")),
+                   key=lambda s: (not s.isdigit(), int(s) if s.isdigit() else 0, s))
+    if not stems:
+        raise FileNotFoundError(f"No '<i>_data.csv' file in '{folder}'")
+    out = []
+    for stem in _select(stems, sample):
+        data = pd.read_csv(folder / f"{stem}_data.csv", index_col=index_col)  # (time, vars)
+        files = {k: folder / f"{stem}_{k}" for k in ("label.csv", "lagged_label.npy", "instant_label.csv")}
+        summary = (pd.read_csv(files["label.csv"], index_col=0).values
+                   if files["label.csv"].exists() else None)
+        lagged = np.load(files["lagged_label.npy"]) if files["lagged_label.npy"].exists() else None
+        instant = (pd.read_csv(files["instant_label.csv"], index_col=0).values
+                   if files["instant_label.csv"].exists() else None)
+        out.append(_dataset(f"{folder.name}_{stem}", data, summary, lagged, instant, source=str(folder)))
+    return out
+
+
+def load_joint_csv(path, sample=None, index_col=0):
+    """Joint format: the folder ``path`` holds ``data.csv`` (one column per
+    variable, named by node id, over a shared time index) and ``labels.p`` (a
+    pickled list of NetworkX DiGraphs, one per sample, edges ``cause ->
+    effect``). Each sample uses the columns of its graph's nodes.
+
+    ``sample``: load only the sample at this position; ``index_col``: the
+    index column of ``data.csv`` (``None``: there is none). Returns a list of
+    :class:`causal_benchmarks.CausalDataset`.
     """
+    folder = Path(path)
+    with open(folder / "labels.p", "rb") as fh:
+        graphs = _select(pickle.load(fh), sample)
+    data = pd.read_csv(folder / "data.csv", index_col=index_col)
+    data = data.rename(columns=str)
+    out = []
+    for k, graph in enumerate(graphs):
+        nodes = sorted(graph.nodes)
+        summary = np.zeros((len(nodes), len(nodes)))                         # [effect, cause]
+        for c, cause in enumerate(nodes):
+            for e, effect in enumerate(nodes):
+                summary[e, c] = (cause, effect) in graph.edges
+        out.append(_dataset(f"{folder.name}_{k}", data[[str(n) for n in nodes]], summary, source=str(folder)))
+    return out
 
-    data = pickle.load(open(cfg.data_path + "labels.p", "rb"))
-    if cfg.only_single_sample_index >= 0:
-        data = data[cfg.only_single_sample_index : cfg.only_single_sample_index + 1]
-    # This is not ram efficient but faster to process.
-    Y = [graph_to_label_tensor(sample, human_readable=True) for sample in data]
-    # To fix double col names due to human readable format.
-    Y_names = [[m[1] for m in sample.columns.values] for sample in Y]
-    unique_nodes = list(set([item for sublist in Y_names for item in sublist]))
-    unique_nodes = (
-        ([index_col] + [str(x) for x in unique_nodes])
-        if index_col
-        else [str(x) for x in unique_nodes]
-    )
-    data = pd.read_csv(
-        cfg.data_path + "data.csv",
-        index_col=index_col if index_col else None,
-        usecols=unique_nodes,
-    )
-    X = []
-    for sample in Y:
-        X.append(data[[str(m[1]) for m in sample.columns]])  # (time, vars)
-    return X, Y
-
-
-def summary_transform(pred, cfg):
-    if cfg.map_to_summary_graph == "max":
-        prediction = pred.max(axis=2)
-    elif cfg.map_to_summary_graph == "mean":
-        prediction = pred.mean(axis=2)
-    return prediction
-
-
-def graph_to_label_tensor(G_sample, human_readable=False):
-    nodes = sorted(G_sample.nodes)
-    labels = np.zeros((len(nodes), len(nodes)))
-
-    for n, x in enumerate(nodes):
-        for m, y in enumerate(nodes):
-            if (x, y) in G_sample.edges:
-                labels[m, n] = 1
-    if human_readable:
-        labels = pd.DataFrame(labels, columns=nodes, index=nodes)
-        labels = pd.concat(
-            [pd.concat([labels], keys=["Cause"], axis=1)], keys=["Effect"]
-        )
-        return labels
-    else:
-        return labels

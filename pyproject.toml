@@ -37,6 +37,9 @@ dependencies = [
     "cdfm-base",                 # cdfm
     "arrowfm",                   # arrow
     "tabcausal",                 # tabcausal
+    # scoring (causal_benchmarks.metrics) and the benchmark datasets; a private repo,
+    # expected next to cd_zoo, i.e. ../causal_benchmarks
+    "causal-benchmarks",
 ]
 
 [project.optional-dependencies]
@@ -47,12 +50,13 @@ avici = [
     "jax>=0.4.30,<0.6",          # dm-haiku uses jax.sharding.PositionalSharding (removed in later jax)
     "jaxlib>=0.4.30,<0.6",
 ]
-# The causal-benchmarks package (private repo); expected next to cd_zoo, i.e.
-# ../causal_benchmarks. Needed for run_methods_on_causal_benchmarks.py.
-benchmarks = ["causal-benchmarks"]
 
 [dependency-groups]
 dev = ["pytest>=7"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.uv]
 package = false
