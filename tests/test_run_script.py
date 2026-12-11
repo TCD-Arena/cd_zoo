@@ -1,10 +1,12 @@
 """End to end: both scripts run a method and produce a score table."""
+import pickle
 import subprocess
 import sys
 from pathlib import Path
 
 import pandas as pd
 import pytest
+from causal_benchmarks import Prediction
 
 ROOT = Path(__file__).resolve().parents[1]
 TCD_FOLDER = ["dataset=tcd_arena", "+dataset_kwargs.data_dir=sample_datasets/no_violation_small",
@@ -43,16 +45,20 @@ def test_example_run_on_own_files(tmp_path, overrides):
 @pytest.mark.parametrize("case", [["dataset=lorenz96"], TCD_FOLDER], ids=["generated", "tcd_arena_folder"])
 def test_var_on_benchmark_entries(tmp_path, case):
     table, _out, folder = _run(tmp_path, "method=var", *case)
-    assert "SG_max" in table.columns and (folder / "config.yaml").is_file()
-    assert {"AUROC graph", "nSHD graph", "AUROC Joint", "n_graphs", "runtime", "method"} <= set(table.index)
-    assert 0.5 < float(table.loc["AUROC graph", "SG_max"]) <= 1
+    assert "SG" in table.columns and (folder / "config.yaml").is_file()
+    assert {"AUROC graph", "nSHD graph", "AUROC Joint", "n_graphs", "runtime", "failed_samples", "method"} <= set(table.index)
+    assert 0.5 < float(table.loc["AUROC graph", "SG"]) <= 1
     if case is TCD_FOLDER:                                    # per-lag labels: the window graph too
-        assert "WCG" in table.columns and float(table.loc["AUROC graph", "WCG"]) > 0.95
+        assert "LAGGED" in table.columns and float(table.loc["AUROC graph", "LAGGED"]) > 0.95
 
 
 def test_instantaneous_view_and_saved_predictions(tmp_path):
     table, _out, folder = _run(tmp_path, "method=varlingam", "save_predictions=true", *TCD_FOLDER)
-    assert list(table.columns) == ["SG_max", "WCG", "INST"] and (folder / "preds.p").is_file()
+    assert list(table.columns) == ["SG", "LSG", "LAGGED", "INST"]
+    with open(folder / "preds.p", "rb") as f:
+        predictions = pickle.load(f)
+    assert len(predictions) == 5 and all(isinstance(p, Prediction) for p in predictions)
+    assert predictions[0].lagged.shape[:2] == predictions[0].inst.shape == (5, 5)
 
 
 def test_domain_mismatch_is_reported(tmp_path):

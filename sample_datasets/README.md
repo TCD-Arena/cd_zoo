@@ -12,7 +12,7 @@ sampled linear VAR process in all format cases.
 |--------|--------|--------|---------|-------|
 | `split_format/` | 10× CSV pairs (`_data.csv` + `_label.csv`) | `load_split_csv` (`example_run.py`) | (1000, 5) per file | rows=timesteps, cols=vars; label is (5,5) `[Effect, Cause]` |
 | `joint_format/` | `data.csv` + `labels.p` | `load_joint_csv` (`example_run.py`) | (1000, 50) | same data, concatenated |
-| `no_violation_small/` | 2 run subdirs (`0/`, `1/`) of `.npy` | `causal-benchmarks` `tcd_arena` entry with `data_dir=` (`run_methods_on_causal_benchmarks.py`) | (20, 5, 250) / (20, 5, 1000) | CausalRivers generator; stationary (no change points) |
+| `no_violation_small/` | 2 run subdirs (`0/`, `1/`) of `.npy` | `causal-benchmarks` `tcd_arena` entry with `data_dir=` (`run_methods_on_causal_benchmarks.py`) | (20, 5, 250) / (20, 5, 1000) | TCD-Arena generator (see each run's `config.yaml`); stationary (no change points) |
 
 Run e.g.:
 ```bash

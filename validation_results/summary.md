@@ -5,7 +5,7 @@ known graphs, generated on the fly; see the script's docstring for the scenarios
 checks. These scores verify that each wrapper is wired correctly. They are not
 benchmark results and do not rank the methods.
 
-- Generated: 2026-12-08; 27 methods; all checks pass
+- Generated: 2026-12-11; 32 methods; all checks pass
 - Each value is the mean over 3 seeded replicates of the scenario its column comes from (fewer where noted after the method name).
 - ✗ failed check; ⓘ known model behaviour reported as information (listed under `info` in `SPECS`), not counted in *Checks*.
 - *Orientation* is the AUROC margin over the transposed prediction (positive = arrows point the right way). *Null FP* is the share of scores on unlinked data at or above the median true-link score (lower is better). *Reference* is the method's own published example, where one exists.
@@ -26,6 +26,10 @@ Columns from: Graph AUROC = `ts_lagged`; Orientation = `ts_lagged`; Lag AUROC = 
 | `cp` | 1.00 | 0.42 | 1.00 | 1.00 | – | – | 0.00 | 9/9 | – |
 | `lcm` | 0.56 ⓘ | -0.06 ⓘ | 0.50 ⓘ | 0.40 ⓘ | – | – | 0.40 ⓘ | 5/5 (+5 ⓘ) | 1.00 |
 | `sdci` | 0.36 ⓘ | -0.14 ⓘ | – | – | – | – | 0.55 ⓘ | 4/4 (+3 ⓘ) | – |
+| `pcmci` | 1.00 | 0.32 | 1.00 | 1.00 | – | – | 0.00 | 9/9 | – |
+| `svarrfci` | 1.00 | 0.31 | 1.00 | 1.00 | 0.91 | 1.00 | 0.00 | 10/10 | – |
+| `varma_lingam` | 0.96 | 0.42 | 0.95 | 0.87 | 1.00 | 1.00 | 0.00 | 10/10 | – |
+| `ocse` | 1.00 | 0.38 | 1.00 | 1.00 | 0.50 ⓘ | 0.50 ⓘ | 0.00 | 8/8 (+2 ⓘ) | – |
 | `unrolled_avici` | 0.95 | 0.32 | 0.91 | 0.60 ⓘ | 0.52 ⓘ | 0.79 ⓘ | 0.00 | 7/7 (+3 ⓘ) | – |
 | `unrolled_cdfm` | 0.99 | 0.38 | 0.98 | 0.80 | 0.90 | 0.95 | 0.00 | 10/10 | – |
 | `unrolled_arrow` | 1.00 | 0.34 | 0.99 | 0.93 | 1.00 | 1.00 | 0.00 | 10/10 | – |
@@ -42,11 +46,25 @@ Columns from: Graph AUROC = `iid_ng`; Orientation = `iid_ng`; Orientation, other
 | `lingam` | 1.00 | 0.65 | 0.65 | 0.80 | 0.00 | 7/7 (+1 ⓘ) | – |
 | `pc` | 0.88 | 0.27 | 0.27 | 0.93 | 0.04 | 7/7 | – |
 | `ges` | 0.97 | 0.44 | 0.44 | 1.00 | 0.00 | 7/7 | – |
+| `ica_lingam` | 1.00 | 0.65 | 0.65 | 0.96 | 0.00 | 7/7 | – |
 | `notears` | 0.97 | 0.37 | 0.42 | 1.00 | 0.00 | 7/7 | – |
 | `dagma` | 0.96 | 0.74 | 0.79 | 1.00 | 0.00 | 7/7 | – |
 | `avici` | 1.00 | 0.85 | -0.14 | 0.97 | 0.00 | 7/7 | – |
 | `cdfm` | 0.95 | 0.66 | 0.50 | 0.94 | 0.00 | 7/7 | – |
 | `arrow` | 1.00 | 0.75 | -0.27 | 0.95 | 0.00 | 7/7 | – |
 | `tabcausal` | 1.00 | 0.70 | 0.68 | 0.94 | 0.00 | 7/7 | – |
-| `foundcause` | 0.91 | 0.27 | 0.29 | 0.97 | 0.00 | 7/7 | – |
+| `foundcause` | 0.91 | 0.26 | 0.29 | 0.96 | 0.00 | 7/7 | – |
 | `causcale` | 0.88 | 0.40 | 0.52 | 0.96 | 0.00 | 7/7 | – |
+
+## Stale methods (not validated)
+
+The code is kept, but these methods have no working environment or do not pass this script (`STALE_METHODS` in `tools/method_loader.py`).
+
+| Method | Reason |
+|---|---|
+| `cdmi` | needs mxnet/gluonts, which are not in the uv environment; no maintained environment |
+| `fpcmci` | needs causalflow, which is not in the uv environment |
+| `svarfci` | did not finish one 5-variable, 1000-step series within 25 minutes (default max_lag=5) |
+| `crosscorr` | CausalRivers heuristic with binary output; fails the graph and null checks of validate_methods.py |
+| `physical` | CausalRivers heuristic (orders variables by their mean); fails the graph and orientation checks of validate_methods.py |
+| `combo` | CausalRivers heuristic (crosscorr + physical); fails the graph and orientation checks of validate_methods.py |

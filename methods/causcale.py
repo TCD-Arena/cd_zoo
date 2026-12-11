@@ -23,7 +23,7 @@ official inference path (``src/data/dataset.py`` + ``CauScale.symmetrize`` +
    softmax probabilities of (none, ``label[i, j]``, ``label[j, i]``).
 
 The checkpoint's label matrix is ``[cause, effect]`` (``label[i, j] = 1`` iff
-``i -> j``; verified empirically, see the README); the prediction is returned
+``i -> j``; verified empirically, see docs/methods.md); the prediction is returned
 transposed in cd_zoo's ``[effect, cause]`` convention.
 """
 

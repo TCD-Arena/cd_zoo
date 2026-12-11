@@ -4,8 +4,6 @@ import torch
 import pandas as pd
 from methods.ntsnotears_tools import set_random_seed, NTS_NOTEARS, train_NTS_NOTEARS
 
-"""Adapted from https://github.com/xiangyu-sun-789/NTS-NOTEARS/tree/main/notears"""
-
 
 def reshape_adj(mat, N, max_lag):
     # mat is of the form:

@@ -18,7 +18,7 @@ public code. Methods already integrated into cd_zoo are tagged
 | Method | Year | Task | Data | Install | Repo / weights |
 |:-------|:----|:-----|:-----|:--------|:----------------|
 | **AVICI** | 2022 | Structure | i.i.d. | `pip install avici` | [HF](https://huggingface.co/larslorch/avici) **(in cd_zoo)** |
-| **Causal Pretraining** | 2024 | Structure | TS | repo `Gideon-Stein/CausalPretraining` | weights in-repo **(in cd_zoo as `cp`)** |
+| **Causal Pretraining** | 2024 | Structure | TS | repo `Gideon-Stein/CausalPretraining` | weights in the `CausalRivers/experiments` GitHub release **(in cd_zoo as `cp`)** |
 | **Arrow** | 2026 | Structure | i.i.d. | `pip install git+https://github.com/ryan-thompson/arrowfm` | [repo](https://github.com/ryan-thompson/arrowfm) (HF auto-fetch) **(in cd_zoo)** |
 | **CDFM** | 2026 | Structure | i.i.d. | `pip install cdfm-base` | [repo](https://github.com/DMIRLAB-Group/CDFM) · [HF](https://huggingface.co/DMIRLAB/CDFM) **(in cd_zoo)** |
 | **FoundCause** | 2026 | Structure (+ confounders) | i.i.d. | repo `amazon-science/foundcause` | GitHub release `checkpoint-2026-11` **(in cd_zoo)** |

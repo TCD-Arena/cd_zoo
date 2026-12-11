@@ -15,6 +15,7 @@ Only the code paths exercised by the MLP encoder are vendored, so the
 encoders, which are not used) is avoided entirely.
 """
 
+import hashlib
 import os
 
 import numpy as np
@@ -160,6 +161,7 @@ _N_STATES = 2
 
 _GDRIVE_ID = "1TpHG9nmK2VDXplZGoGxLpFOpITwMhAOd"
 _CKPT_NAME = "springs_region_5_2_states_latest.pth.tar"
+_SHA256 = "c7fc8f04e4f5d3f95b9b62298630034aed495abddd4d11fdad579160436f262f"
 
 _MODEL_CACHE = {}
 
@@ -178,8 +180,15 @@ def _get_model(cfg):
             print(f"[SDCI] downloading checkpoint -> {dest}")
             os.makedirs(os.path.dirname(dest), exist_ok=True)
             import gdown
-            gdown.download(id=_GDRIVE_ID, output=dest, quiet=False)
-        ckpt = torch.load(dest, map_location="cpu", weights_only=False)
+            gdown.download(id=_GDRIVE_ID, output=dest + ".part", quiet=False)
+            with open(dest + ".part", "rb") as f:
+                digest = hashlib.sha256(f.read()).hexdigest()
+            if digest != _SHA256:
+                os.remove(dest + ".part")
+                raise RuntimeError(f"[SDCI] checksum mismatch for the downloaded checkpoint ({digest})")
+            os.replace(dest + ".part", dest)
+        # third-party checkpoint: tensors only, no arbitrary unpickling
+        ckpt = torch.load(dest, map_location="cpu", weights_only=True)
         enc = MLPEncoder(
             n_in=_NUM_DIMS * _SEQ_LEN, n_hid=_N_HID,
             n_edge_types=_N_EDGE_TYPES, n_states=_N_STATES, do_prob=0.0,
@@ -233,8 +242,8 @@ def run_sdci(data_sample, cfg):
     *summary* causal graph (no lag information).  Edge probabilities are
     aggregated to ``[effect, cause]`` orientation to match cd_zoo (receiver =
     effect, sender = cause), with no transpose.  Returns a 2-D summary
-    prediction ``(pred, None)`` like the i.i.d. methods; cd_zoo's ``score``
-    sums lagged ground truth over the lag axis when comparing.
+    prediction ``(pred, None)`` like the i.i.d. methods, which is scored
+    against the summary graph of the ground truth (a link at any lag).
 
     .. note::
        The released checkpoint is the springs *region* model trained on 2-D

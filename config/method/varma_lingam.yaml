@@ -1,5 +1,5 @@
 # Defaults: order unknown, criterion/prune as varlingam (see docs/provenance.md)
 name: varma_lingam
 order: [3, 1]
-criterion: None
+criterion: null   # null: fit with `order`; aic | bic | hqic: search the best order
 prune: True

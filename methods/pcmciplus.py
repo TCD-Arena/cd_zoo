@@ -42,12 +42,11 @@ def run_pcmciplus(data_sample, cfg):
                 data_type=np.zeros_like(data_sample.T)
             )
 
-        pcmci = PCMCI(dataframe=dataframe, cond_ind_test=c_test, verbosity=1)
-        pcmci.verbosity = 0
+        pcmci = PCMCI(dataframe=dataframe, cond_ind_test=c_test, verbosity=0)
 
         # for regression ci we set pc alpha to 0.01 because model selection is not implemented
         # in tigramite for this ci test.
-        if "RegressionCI" in cfg.ci_test._target_ or "FCIT" in cfg.ci_test._target_:
+        if "RegressionCI" in cfg.ci_test._target_:
             pc_alpha = 0.01 # standard value for PCMCI
         else:
             pc_alpha = None

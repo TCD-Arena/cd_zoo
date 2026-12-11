@@ -6,8 +6,14 @@ from statsmodels.tsa.api import VAR
 
 def run_var(d, cfg):
     """ 
-    Simple Granger based strategy that selects based on absolute parameter values.
+    Simple Granger based strategy on a fitted VAR model.
+
+    ``cfg.base_on`` selects what is returned as the score of a link:
+    ``"coefficients"`` (the fitted parameter matrix, absolute values with
+    ``cfg.absolute_coefficients``) or ``"p_values"`` (1 - p-value of each parameter).
     """
+    if cfg.base_on not in ("coefficients", "p_values"):
+        raise ValueError(f"base_on must be 'coefficients' or 'p_values', got '{cfg.base_on}'")
     # np or pd.
     n_vars = d.values.shape[-1] if isinstance(d, pd.DataFrame) else  d.shape[0] 
     try:
@@ -16,13 +22,10 @@ def run_var(d, cfg):
         if cfg.base_on == "p_values":
             pred = 1 - res.pvalues[1:]
             
-        elif cfg.base_on == "coefficients":
+        else:
             pred = res.params[1:]
             if cfg.absolute_coefficients:
                 pred = np.abs(pred)
-        else:
-            print("BASE UNKNOWN")
-            return False
         # reformat to original caused causing lag:
         # :) einsum needed i guess
         if isinstance(d, pd.DataFrame):

@@ -2,4 +2,4 @@
 name: var
 max_lag: 3
 absolute_coefficients: True
-base_on: coefficients
+base_on: coefficients   # coefficients | p_values (1 - p of each coefficient)

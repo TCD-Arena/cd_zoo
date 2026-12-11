@@ -357,6 +357,7 @@ dependencies = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "pgmpy" },
+    { name = "pyyaml" },
     { name = "scipy" },
 ]
 
@@ -378,6 +379,7 @@ requires-dist = [
     { name = "pgmpy", specifier = ">=1.0" },
     { name = "pre-commit", marker = "extra == 'dev'" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0" },
+    { name = "pyyaml", specifier = ">=6.0" },
     { name = "rpy2", marker = "extra == 'bnlearn-gaussian'" },
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "scikit-learn", marker = "extra == 'dev'" },

@@ -1,4 +1,5 @@
 """Centralized method loader for causal discovery methods."""
+import warnings
 
 #: Methods for i.i.d. data (rows are independent samples); all others expect a
 #: time series. Keep in sync with METHOD_REGISTRY below (tests/test_registry.py).
@@ -55,6 +56,18 @@ METHOD_REGISTRY = {
 }
 
 
+# Stale methods: the code is kept, but the method has no working environment or does not
+# pass validate_methods.py. They are not validated and not maintained; loading one warns.
+STALE_METHODS = {
+    "cdmi": "needs mxnet/gluonts, which are not in the uv environment; no maintained environment",
+    "fpcmci": "needs causalflow, which is not in the uv environment",
+    "svarfci": "did not finish one 5-variable, 1000-step series within 25 minutes (default max_lag=5)",
+    "crosscorr": "CausalRivers heuristic with binary output; fails the graph and null checks of validate_methods.py",
+    "physical": "CausalRivers heuristic (orders variables by their mean); fails the graph and orientation checks of validate_methods.py",
+    "combo": "CausalRivers heuristic (crosscorr + physical); fails the graph and orientation checks of validate_methods.py",
+}
+
+
 def load_cd_method(method_name: str):
     """
     Centralized method loader for causal discovery methods.
@@ -75,6 +88,12 @@ def load_cd_method(method_name: str):
             f"Available methods: {available_methods}"
         )
     
+    if method_name in STALE_METHODS:
+        warnings.warn(
+            f"'{method_name}' is a stale cd_zoo method (not validated, not maintained): "
+            f"{STALE_METHODS[method_name]}",
+            stacklevel=2,
+        )
     module_path, function_name = METHOD_REGISTRY[method_name]
     module = __import__(module_path, fromlist=[function_name])
     return getattr(module, function_name)

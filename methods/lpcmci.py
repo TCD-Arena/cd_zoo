@@ -69,7 +69,7 @@ def run_lpcmci(data_sample, cfg):
 
         # for regression-based CI tests, pc_alpha model selection is not
         # implemented in tigramite; fall back to a standard value.
-        if "RegressionCI" in cfg.ci_test._target_ or "FCIT" in cfg.ci_test._target_:
+        if "RegressionCI" in cfg.ci_test._target_:
             pc_alpha = 0.01
         else:
             pc_alpha = cfg.pc_alpha

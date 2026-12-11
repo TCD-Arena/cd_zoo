@@ -1,5 +1,5 @@
 # Defaults: TCD-Arena grid (see docs/provenance.md)
 name: varlingam
 max_lag: 3
-criterion: None #{‘aic’, ‘fpe’, ‘hqic’, ‘bic’, None} # this disables max lag as the best lag is searched for
+criterion: null   # null: fit with max_lag; aic | fpe | hqic | bic: search the best lag up to max_lag
 prune: True

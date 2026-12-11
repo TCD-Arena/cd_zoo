@@ -20,7 +20,7 @@ def run_varma_lingam(data_sample, cfg):
     (p, q), criterion=..., prune=...).fit(X)`` → ``.adjacency_matrices_``.
 
     ``adjacency_matrices_`` is a **tuple of two** arrays ``(psis, omegas)``:
-      * ``psis`` (shape ``(p, N, N)``): the AR + instantaneous structural
+      * ``psis`` (shape ``(p + 1, N, N)``): the AR + instantaneous structural
         coefficients. ``psis[0]`` is the instantaneous effect matrix ``B``
         (lag 0); ``psis[1:]`` are the lagged AR coefficients.
       * ``omegas`` (shape ``(q, N, N)``): the MA coefficients (effects of the
@@ -44,8 +44,8 @@ def run_varma_lingam(data_sample, cfg):
         (cd_zoo convention).
     cfg : OmegaConf
         ``order`` (default ``(3, 1)`` = AR order 3, MA order 1), ``criterion``
-        (default ``None``; one of ``'aic'``/``'fpe'``/``'hqic'``/``'bic'``/
-        ``None`` — ``None`` searches for the best lag order), ``prune``
+        (default ``None`` = fit with ``order``; ``'aic'``/``'bic'``/``'hqic'``
+        search for the best order instead), ``prune``
         (default ``True``, prunes weak edges via LASSO).
     """
     if isinstance(data_sample, np.ndarray):
@@ -64,7 +64,7 @@ def run_varma_lingam(data_sample, cfg):
     except Exception as e:
         print(f"VARMA-LiNGAM fit failed, predicting zeros: {e}")
         n = data_sample.shape[1]
-        pred = np.zeros((n, n, order[0]))
+        pred = np.zeros((n, n, order[0] + 1))  # lag 0 + AR lags, as psis
 
     if np.isnan(np.array(pred)).sum() > 0:
         print("ISSUE detected, prediction set to 0")

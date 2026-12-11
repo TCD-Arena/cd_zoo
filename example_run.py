@@ -12,7 +12,6 @@ done by causal_benchmarks.metrics in both scripts.
     python example_run.py method=var loading_mode=joint data_path=sample_datasets/joint_format/
 """
 import hydra
-import numpy as np
 from omegaconf import DictConfig
 
 from causal_benchmarks.metrics import score_datasets
@@ -41,14 +40,16 @@ def main(cfg: DictConfig):
     # Optional: drop NaN edges, standardize, cut (config/data_preprocess/basic.yaml)
     samples = basic_preprocess([ds.data for ds in datasets], cfg.data_preprocess)
 
-    # Run the method on every sample: lagged [effect, cause, lag] and, if the
-    # method has one, an instantaneous graph [effect, cause]
-    lagged, instant = benchmarking(samples, cfg, cd_method)
+    # Run the method on every sample. A method returns lagged [effect, cause, lag] and,
+    # if it has one, an instantaneous graph [effect, cause]; benchmarking() turns each
+    # result into a causal_benchmarks.Prediction ([cause, effect], like the labels)
+    predictions, failed = benchmarking(samples, cfg, cd_method)
+    if failed:
+        print(f"WARNING: the method failed on {len(failed)} of {len(samples)} samples (scored as all-zero): {failed}")
 
     # Score against the labels. The summary graph is always scored; the per-lag
     # and instantaneous graphs too if the samples carry those labels.
-    out = score_datasets(datasets, lagged, instant if isinstance(instant, np.ndarray) else None,
-                         orientation="effect_cause")
+    out = score_datasets(datasets, predictions)
     print(out)
 
 

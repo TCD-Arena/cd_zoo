@@ -3,7 +3,7 @@ name: pcmciplus
 max_lag: 3
 ci_test: ${ci_test}
 
-contemp_collider_rule: "majority" #"contemporary", conservative, "majority"
+contemp_collider_rule: "majority"   # majority | conservative | none
 reset_lagged_links: False
 # zero contemporaneous directions that tigramite's graph rules out (breaks the
 # symmetric p-value tie); false = raw symmetric 1 - p

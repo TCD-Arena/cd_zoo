@@ -54,7 +54,7 @@ All are downloaded on first use and git-ignored.
 |---|---|---|---|
 | `cp` | GitHub release CausalRivers/experiments `weights/cp_models.zip` | `pretrained_weights/{transformer,unidirectional}.ckpt` | SHA-256 |
 | `lcm` | Google Drive (ids from the LCM README, "Pretrained Models") | `LCM_<size>.ckpt`, default 2.5M | none |
-| `sdci` | Google Drive id `1TpHG9nmK2VDXplZGoGxLpFOpITwMhAOd` (from the SDCI repository; exact location unknown) | `springs_region_5_2_states_latest.pth.tar` | none |
+| `sdci` | Google Drive id `1TpHG9nmK2VDXplZGoGxLpFOpITwMhAOd` (from the SDCI repository; exact location unknown) | `springs_region_5_2_states_latest.pth.tar` | SHA-256 on download; loaded with `weights_only=True` |
 | `avici` | Hugging Face `larslorch/avici` | `scm-v0` | none |
 | `cdfm` | Hugging Face `DMIRLAB/CDFM` | package default | none |
 | `arrow` | Hugging Face `ryan-thompson/arrowfm-base` | package default | none |
@@ -79,7 +79,7 @@ method is in the table). There, `max_lag` came from the dataset folder name: `bi
 | `direct_crosscorr` | `max_lag=3` | TCD-Arena grid (no other hyperparameters) |
 | `var` | `max_lag=3`, `base_on=coefficients`, `absolute_coefficients=True` | TCD-Arena grid: `base_on` ∈ {coefficients, p_values}; `absolute_coefficients` fixed |
 | `varlingam` | `max_lag=3`, `criterion=None`, `prune=True` | TCD-Arena grid: `prune` ∈ {True, False}; `criterion=None` (fixed lag) ours |
-| `pcmci` | `max_lag=3`, `ci_test=ParCorr` | TCD-Arena grid: `ci_test` ∈ {ParCorr, RobustParCorr}; `pc_alpha` chosen by tigramite (`None`), 0.01 for RegressionCI / FCIT |
+| `pcmci` | `max_lag=3`, `ci_test=ParCorr` | TCD-Arena grid: `ci_test` ∈ {ParCorr, RobustParCorr}; `pc_alpha` chosen by tigramite (`None`), 0.01 for RegressionCI |
 | `pcmciplus` | as `pcmci`, `contemp_collider_rule=majority`, `reset_lagged_links=False`, `orient_contemp=True` | TCD-Arena grid: `reset_lagged_links` ∈ {True, False}; `contemp_collider_rule`: tigramite default; `orient_contemp` ours (breaks the symmetric lag-0 p-value tie, decided 2026-12-08) |
 | `lpcmci` | `max_lag=3`, `pc_alpha=0.05`, `orient_contemp=True` | `max_lag`: unknown; `pc_alpha`: tigramite default; `orient_contemp` ours (as PCMCI+) |
 | `dynotears` | `max_lag=3`, `lambda_w=0.1`, `lambda_a=0.1`, `max_iter=100`, `h_tol=1e-8` | TCD-Arena grid: `lambda_w`, `lambda_a` ∈ {0.1, 0.3}, `max_iter` ∈ {100, 40}, `h_tol` ∈ {1e-8, 1e-5}; origin of the grid values unknown |

@@ -2,16 +2,20 @@
 between the two packages. (For your own CSV files see example_run.py.)
 
 cd_zoo runs the method; ``causal_benchmarks`` loads the data and does all the
-scoring (:func:`causal_benchmarks.metrics.score_datasets`). The script only
-hands over what the method returned: ``pred[effect, cause, lag]`` (or a summary
-graph ``pred[effect, cause]``) and, if the method has one, its instantaneous
-graph.
+scoring (:func:`causal_benchmarks.metrics.score_datasets`). The script hands over
+one ``causal_benchmarks.Prediction`` per dataset, built from what the method
+returned (``tools.tools.to_prediction``): ``pred[effect, cause, lag]`` becomes
+``Prediction.lagged``, a summary graph ``pred[effect, cause]`` becomes
+``Prediction.summary`` and the instantaneous graph, if the method has one,
+``Prediction.inst``, all transposed to the scorer's ``[cause, effect]`` layout.
 
 What is scored (see the Scoring section of the causal-benchmarks README):
 
-* ``SG_max``: the summary graph (a link at any lag, lag 0 included), every
+* ``SG``: the summary graph (a link at any lag, lag 0 included), every
   dataset;
-* ``WCG`` and ``INST``: the per-lag and the instantaneous graph, for datasets
+* ``LSG``: the summary graph of the lags from 1 on, for methods with a
+  per-lag output;
+* ``LAGGED`` and ``INST``: the per-lag and the instantaneous graph, for datasets
   that carry those labels (``tcd_arena``).
 
 cd_zoo includes both **time-series** methods (VAR, PCMCI+, DYNOTEARS, VarLiNGAM,
@@ -37,10 +41,8 @@ Examples
 """
 import datetime
 import pickle
-from collections import defaultdict
 from pathlib import Path
 
-import numpy as np
 from omegaconf import DictConfig, OmegaConf
 
 import hydra
@@ -78,37 +80,23 @@ def main(cfg: DictConfig):
         print(f"WARNING: '{cfg.method.name}' is {kind} method, the data is "
               f"{' and '.join(sorted(data_domains))}; the results are not meaningful.")
 
-    # benchmarking() stacks predictions, so run the datasets in groups of equal
-    # node count (collections like `tcs` / `causal_audit` have variable N).
-    groups: dict[int, list[int]] = defaultdict(list)
-    for i, ds in enumerate(usable):
-        groups[ds.n_nodes].append(i)
+    samples = [ds.data for ds in usable]                       # DataFrame T x N
+    if cfg.restrict_to_n_steps > 0:
+        samples = [s.iloc[:cfg.restrict_to_n_steps] for s in samples]
+    sizes = sorted({ds.n_nodes for ds in usable})
+    print(f"{len(usable)} datasets, N={sizes[0]}" + (f"..{sizes[-1]}" if len(sizes) > 1 else "")
+          + f", T={samples[0].shape[0]}")
 
-    lagged, instant = [None] * len(usable), [None] * len(usable)
-    predictions = {}
-    inference_time = datetime.timedelta()
-    for n, idx in sorted(groups.items()):
-        samples = [usable[i].data for i in idx]                # DataFrame T x N
-        if cfg.restrict_to_n_steps > 0:
-            samples = [s.iloc[:cfg.restrict_to_n_steps] for s in samples]
-        print(f"N={n}: {len(idx)} datasets, T={samples[0].shape[0]}")
-        t0 = datetime.datetime.now()
-        lagged_preds, instant_preds = benchmarking(samples, cfg, cd_method)
-        inference_time += datetime.datetime.now() - t0
-        predictions[n] = (lagged_preds, instant_preds)
-        for k, i in enumerate(idx):
-            lagged[i] = lagged_preds[k]
-            if isinstance(instant_preds, np.ndarray):
-                instant[i] = instant_preds[k]
+    # One causal_benchmarks.Prediction per dataset, already in [cause, effect] layout.
+    t0 = datetime.datetime.now()
+    predictions, failed = benchmarking(samples, cfg, cd_method)
+    inference_time = datetime.datetime.now() - t0
 
-    # All scoring happens in causal_benchmarks. cd_zoo methods write [effect, cause].
-    final = score_datasets(
-        usable, lagged, instant,
-        orientation="effect_cause",
-        include_instantaneous=cfg.include_instantaneous,
-        remove_self_loops=cfg.remove_self_loops,
-    )
+    # All scoring happens in causal_benchmarks, with the scorer's own settings.
+    final = score_datasets(usable, predictions)
     print(final)
+    if failed:
+        print(f"WARNING: the method failed on {len(failed)} of {len(usable)} datasets (scored as all-zero): {failed}")
 
     # ---- save ------------------------------------------------------------- #
     run_id = "_".join([cfg.dataset] + [f"{k}={v}" for k, v in sorted(dataset_kwargs.items())])
@@ -121,13 +109,14 @@ def main(cfg: DictConfig):
     p.mkdir(parents=True, exist_ok=True)
 
     final.loc["runtime"] = inference_time            # the method only, without loading and scoring
+    final.loc["failed_samples"] = len(failed)        # datasets the method failed on (all-zero prediction)
     final.loc["dataset"] = run_id
     final.loc["method"] = cfg.method.name
     final.to_csv(p / "scoring.csv")
     with open(p / "config.yaml", "w") as f:
         OmegaConf.save(cfg, f)
     if cfg.save_predictions:
-        # {n_nodes: (lagged, instant)} for every node-count group
+        # one causal_benchmarks.Prediction per dataset, [cause, effect] layout
         with open(p / "preds.p", "wb") as f:
             pickle.dump(predictions, f)
 

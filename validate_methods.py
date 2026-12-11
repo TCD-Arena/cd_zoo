@@ -54,6 +54,8 @@ Usage (from the repo root, inside the uv environment)::
     uv run python validate_methods.py --reps 5 --csv out.csv
 
 Exit code 1 if any check fails. Add a method by adding an entry to ``SPECS``.
+Methods in ``STALE_METHODS`` (tools/method_loader.py) have no entry: their code is kept,
+but they have no working environment or do not pass these checks.
 """
 import argparse
 import contextlib
@@ -69,7 +71,7 @@ from causal_benchmarks.metrics import ranking_metrics
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
-from tools.method_loader import load_cd_method  # noqa: E402
+from tools.method_loader import STALE_METHODS, load_cd_method  # noqa: E402
 
 N_TS, T_TS, MAX_LAG = 5, 1000, 3
 N_IID, N_OBS = 6, 1000
@@ -108,6 +110,14 @@ SPECS = {
     # out of distribution here, so structure checks are information only
     "sdci":             dict(kind="ts", window=False, instant=False,
                              info=["summary", "orientation", "null"]),
+    "pcmci":            dict(kind="ts", window=True,  instant=False),
+    "svarrfci":         dict(kind="ts", window=True,  instant=True),
+    # about 1 min per fit at T=1000 (10 min for the default 3 replicates)
+    "varma_lingam":     dict(kind="ts", window=True,  instant=True),
+    # the lag-0 channel of the wrapper stays all-zero on ts_inst (causationentropy returns
+    # no lag-0 edges there), so the instantaneous checks are information only
+    "ocse":             dict(kind="ts", window=True,  instant=True,
+                             info=["instant", "instant_skeleton"]),
     # i.i.d.
     # Gaussian noise: the causal order is not identifiable, and pruning along a wrong
     # order also drops true edges, so the skeleton degrades too
@@ -115,6 +125,7 @@ SPECS = {
                              thresholds=dict(skeleton=0.75)),
     "pc":               dict(kind="iid"),
     "ges":              dict(kind="iid"),
+    "ica_lingam":       dict(kind="iid"),
     "notears":          dict(kind="iid"),
     "dagma":            dict(kind="iid"),
     # amortized i.i.d. (pretrained)
@@ -497,6 +508,11 @@ def write_summary(df, path, reps):
     fails = df[df.status == "FAIL"]
     if not fails.empty:
         out += ["## Failing checks", "", fails.to_markdown(index=False), ""]
+    out += ["## Stale methods (not validated)", "",
+            "The code is kept, but these methods have no working environment or do not pass "
+            "this script (`STALE_METHODS` in `tools/method_loader.py`).", "",
+            "| Method | Reason |", "|---|---|"]
+    out += [f"| `{m}` | {why} |" for m, why in STALE_METHODS.items()] + [""]
     with open(path, "w") as f:
         f.write("\n".join(out))
 
@@ -520,6 +536,10 @@ def main():
         print(f"wrote {args.summary}")
         return
 
+    stale = [m for m in args.methods if m in STALE_METHODS]
+    if stale:
+        sys.exit("Stale methods are not validated (see STALE_METHODS in tools/method_loader.py): "
+                 + "; ".join(f"{m}: {STALE_METHODS[m]}" for m in stale))
     unknown = [m for m in args.methods if m not in SPECS]
     if unknown:
         sys.exit(f"No validation spec for {unknown}; registered: {sorted(SPECS)}")

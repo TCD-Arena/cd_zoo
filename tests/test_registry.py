@@ -2,7 +2,7 @@
 import re
 from pathlib import Path
 
-from tools.method_loader import IID_METHODS, METHOD_REGISTRY, method_domain
+from tools.method_loader import IID_METHODS, METHOD_REGISTRY, STALE_METHODS, method_domain
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,5 +29,24 @@ def test_readme_table_matches_the_registry():
             if line.startswith("| **")]
     assert {row[1] for row in rows} == set(METHOD_REGISTRY)
     assert {row[1] for row in rows if "(i.i.d.)" in row[0]} == set(IID_METHODS)
+    assert {row[1] for row in rows if "(stale)" in row[0]} == set(STALE_METHODS)
     count = int(re.search(r"\*\*(\d+) causal discovery methods\*\*", readme).group(1))
     assert count == len(METHOD_REGISTRY)
+
+
+def test_every_method_is_validated_or_stale():
+    from validate_methods import SPECS
+
+    validated = {spec.get("config", name) for name, spec in SPECS.items()}
+    assert set(STALE_METHODS) <= set(METHOD_REGISTRY)
+    assert not validated & set(STALE_METHODS)
+    assert validated | set(STALE_METHODS) == set(METHOD_REGISTRY)
+
+
+def test_loading_a_stale_method_warns():
+    import pytest
+
+    from tools.method_loader import load_cd_method
+
+    with pytest.warns(UserWarning, match="stale"):
+        load_cd_method("crosscorr")

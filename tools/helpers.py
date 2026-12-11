@@ -41,11 +41,11 @@ def remove_trailing_nans(sample_prep):
     Removes samples until the last non-nan value.
     """
     check_trailing_nans = np.where(sample_prep.isnull().values.any(axis=1) == 0)[0]
-    if not len(check_trailing_nans) == 0:  # A ts is completely 0:
+    if not len(check_trailing_nans) == 0:
         sample_prep = sample_prep[
             check_trailing_nans.min() : check_trailing_nans.max() + 1
         ]
-    else:
+    else:  # no row without a NaN
         sample_prep = sample_prep.fillna(value=0)
     assert sample_prep.isnull().sum().max() == 0, "Check nans!"
     return sample_prep

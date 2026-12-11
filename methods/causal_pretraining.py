@@ -58,6 +58,8 @@ def _get_model(cfg, device):
 def run_causal_pretraining(X,cfg):
     # cd_zoo convention: ndarray is (vars, time), DataFrame is (time, vars).
     # Normalise to a (time, vars) DataFrame *before* any shape check.
+    if cfg.batch_aggregation not in ("mean", "max"):
+        raise ValueError(f"batch_aggregation must be 'mean' or 'max', got '{cfg.batch_aggregation}'")
     if isinstance(X, np.ndarray):
         X = pd.DataFrame(X.T)
     n_vars = X.shape[1]
@@ -86,17 +88,15 @@ def run_causal_pretraining(X,cfg):
         # Sometimes this is an issue as with constant values this can produce overflow. catch this here.
         if np.isnan(output).sum() > 0:
             print("ISSUE, divergence of output? Possible but should be rare!") 
-            output = torch.zeros(output.shape)
+            output = np.zeros(output.shape)
         pred.append(output)
     pred = np.concatenate(pred,axis=0)
     if sample_prep.shape[2] != 5:
         pred = pred[:,:X.shape[1], :X.shape[1], :]
         
-    if cfg.batch_aggregation == "mean":
-        pred = np.array(pred).mean(axis=0)
-    elif cfg.batch_aggregation == "max":
-        pred = np.array(pred).max(axis=0)   
-        
+    # aggregate over the 600-step windows of a long series
+    pred = pred.mean(axis=0) if cfg.batch_aggregation == "mean" else pred.max(axis=0)
+
     # reverse to put the first lag first
     pred = np.flip(pred, axis=2)
     return pred, None #  No instant available
@@ -112,8 +112,10 @@ def reshape_long_ts(sample, corr):
     """
     if (sample.shape[1] > 600):
         # we run multiple subsets of the data as batch and mean over the result. 
-        sample = sample[:,: -int(sample.shape[1] % 600), :]
-        sample = sample.reshape((int(sample.shape[1] / 600),600,sample.shape[2]))
+        # (the remainder is dropped; n_windows * 600 also covers lengths that are a multiple of 600)
+        n_windows = sample.shape[1] // 600
+        sample = sample[:, : n_windows * 600, :]
+        sample = sample.reshape((n_windows, 600, sample.shape[2]))
         corr = corr.repeat(len(sample),1,1)
     return sample,corr
 
