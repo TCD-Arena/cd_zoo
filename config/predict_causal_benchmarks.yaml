@@ -12,10 +12,22 @@ dataset: "lorenz96"
 #   dataset=causalrivers_paper +dataset_kwargs.dataset=confounder_3 +dataset_kwargs.resolution=6h
 dataset_kwargs: {}
 
-# Restrict each series to its first N timesteps (-1 = use full length).
+# Preprocessing steps of causal_benchmarks, applied to every dataset in this order
+# (causal_benchmarks.preprocessing: standardize, minmax, window, aggregate, interpolate,
+# dropna, astype). They are part of the data fingerprint and of the run's config hash, e.g.
+#   'preprocessing=[standardize,{name: window, length: 500}]'
+preprocessing: []
+# Shortcut: restrict each series to its first N timesteps (-1 = use full length). Becomes
+# the first preprocessing step ({name: window, length: N, where: first}); a shorter series
+# is an error.
 restrict_to_n_steps: -1
 
+# Runs are stored by causal_benchmarks in <save_path>/<data fingerprint>/<method>-<method hash>/
 save_path: "causal_benchmarks_results/"
-run_name: ${hydra:job.num}
+# A stored run of the same data and method setting (same cd_zoo commit, config and weights):
+# false = run again, and if the predictions differ from the stored ones warn and keep the
+# stored run; true = replace it.
+overwrite: false
+# true = do not run a method whose run is already stored.
+skip_existing: false
 verbose: 1
-save_predictions: False

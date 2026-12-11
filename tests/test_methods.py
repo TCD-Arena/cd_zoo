@@ -56,3 +56,20 @@ def test_varma_lingam_fallback_has_all_lags():
 def test_lingam_criterion_defaults_are_null():
     for name in ("varlingam", "varma_lingam"):
         assert OmegaConf.load(f"config/method/{name}.yaml").criterion is None
+
+
+def test_cp_output_has_the_size_of_the_input():
+    pytest.importorskip("torch")
+    from pathlib import Path
+
+    from methods.causal_pretraining import run_causal_pretraining
+
+    cfg = OmegaConf.load("config/method/cp.yaml")
+    if not (Path(cfg.weight_path) / "transformer.ckpt").exists():
+        pytest.skip("CP weights not downloaded")
+    for n_vars in (3, 5):                                     # 3: padded to the model's 5 variables
+        X = (_series().iloc[:, :3] if n_vars == 3 else
+             pd.concat([_series(), _series(1).iloc[:, :2]], axis=1, ignore_index=True))
+        lagged, instant = run_causal_pretraining(X, cfg)
+        assert lagged.shape == (n_vars, n_vars, 3) and instant is None
+        assert lagged[1, 0, 0] == lagged.max()                # x0 -> x1 at lag 1

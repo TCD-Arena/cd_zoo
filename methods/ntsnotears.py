@@ -1,18 +1,19 @@
-from sklearn import preprocessing
 import numpy as np
-import torch
 import pandas as pd
-from methods.ntsnotears_tools import set_random_seed, NTS_NOTEARS, train_NTS_NOTEARS
+import torch
+from sklearn import preprocessing
+
+from methods.ntsnotears_tools import NTS_NOTEARS, set_random_seed, train_NTS_NOTEARS
 
 
 def reshape_adj(mat, N, max_lag):
     # mat is of the form:
-    # ['X1(t-3)', 'X2(t-3)', 'X3(t-3)', 'X4(t-3)', 'X1(t-2)', 'X2(t-2)', 'X3(t-2)', 'X4(t-2)', 
+    # ['X1(t-3)', 'X2(t-3)', 'X3(t-3)', 'X4(t-3)', 'X1(t-2)', 'X2(t-2)', 'X3(t-2)', 'X4(t-2)',
     #  'X1(t-1)', 'X2(t-1)', 'X3(t-1)', 'X4(t-1)', 'X1(t)', 'X2(t)', 'X3(t)', 'X4(t)']
     # for both rows and columns
-    # meaning we have to reformat it to 
+    # meaning we have to reformat it to
     # effect x cause x lag
-    # to do this, we extract the last set of columns 
+    # to do this, we extract the last set of columns
     # we do this to ensure no link to the past
     interest_region = mat[:,-N:]
 
@@ -26,12 +27,9 @@ def reshape_adj(mat, N, max_lag):
 
 # Adapted from https://github.com/xiangyu-sun-789/NTS-NOTEARS/tree/main/notears
 def run_ntsnotears(data_sample, cfg):
-    
-    if isinstance(data_sample, pd.DataFrame):
-        data_sample = data_sample.to_numpy()
-    else:
-        data_sample = data_sample.T
-    T, N = data_sample.shape
+
+    data_sample = data_sample.to_numpy() if isinstance(data_sample, pd.DataFrame) else data_sample.T
+    _T, N = data_sample.shape
     max_lag = cfg.max_lag
     seed = cfg.seed
     h_tol = cfg.h_tol #1e-60
@@ -43,7 +41,7 @@ def run_ntsnotears(data_sample, cfg):
 
         set_random_seed(seed)
 
-        variable_names_no_time = ['X{}'.format(j) for j in range(1, N + 1)]
+        variable_names_no_time = [f'X{j}' for j in range(1, N + 1)]
 
         X = data_sample
         scaler = preprocessing.StandardScaler().fit(X)

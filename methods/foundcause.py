@@ -40,21 +40,29 @@ def _device(cfg):
     return torch.device(name)
 
 
+def weight_files(cfg):
+    """The pretrained weight files this config uses (downloaded if missing); their
+    content is part of the method hash (``tools.tools.method_description``)."""
+    cache_dir = resolve_repo_path(getattr(cfg, "cache_dir", "methods/foundcause_weights"))
+    path = os.path.join(cache_dir, "checkpoint.pt")
+    if not os.path.exists(path):
+        os.makedirs(cache_dir, exist_ok=True)
+        print(f"[FoundCause] downloading checkpoint (556 MB) -> {path}")
+        urllib.request.urlretrieve(_CKPT_URL, path + ".part")
+        os.replace(path + ".part", path)
+    return [path]
+
+
 def _get_model(cfg):
     """Load (once) and cache the pretrained FoundCause model."""
     import torch
+
     from methods.foundcause_src.foundcause import CausalDiscoveryTransformer, ModelConfig
 
-    cache_dir = resolve_repo_path(getattr(cfg, "cache_dir", "methods/foundcause_weights"))
-    path = os.path.join(cache_dir, "checkpoint.pt")
+    path = weight_files(cfg)[0]
     device = _device(cfg)
     key = (path, str(device))
     if key not in _MODEL_CACHE:
-        if not os.path.exists(path):
-            os.makedirs(cache_dir, exist_ok=True)
-            print(f"[FoundCause] downloading checkpoint (556 MB) -> {path}")
-            urllib.request.urlretrieve(_CKPT_URL, path + ".part")
-            os.replace(path + ".part", path)
         model = CausalDiscoveryTransformer(ModelConfig())
         ckpt = torch.load(path, map_location="cpu", weights_only=True)
         model.load_state_dict(ckpt["model_state_dict"], strict=True)

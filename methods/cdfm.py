@@ -6,6 +6,18 @@ import numpy as np
 _MODEL_CACHE = {}
 
 
+def weight_files(cfg):
+    """The pretrained weight files this config uses (downloaded if missing); their
+    content is part of the method hash (``tools.tools.method_description``)."""
+    import os
+
+    from huggingface_hub import snapshot_download
+    # the same call as cdfm.checkpoint, so it returns the cached snapshot
+    folder = snapshot_download(repo_id=getattr(cfg, "repo_id", "DMIRLAB/CDFM"),
+                               allow_patterns=["config.json", "model.safetensors", "*.md"])
+    return [os.path.join(folder, name) for name in ("config.json", "model.safetensors")]
+
+
 def _get_model(cfg):
     """Load (once) and cache the pretrained CDFM model from ``cfg.repo_id``."""
     repo = getattr(cfg, "repo_id", "DMIRLAB/CDFM")
@@ -44,10 +56,7 @@ def run_cdfm(data_sample, cfg):
         ``repo_id`` (default ``DMIRLAB/CDFM``, the released HuggingFace repo).
     """
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
-    if isinstance(data_sample, np.ndarray):
-        X = data_sample.T
-    else:
-        X = data_sample.values
+    X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
 
     n_vars = X.shape[1]
     try:

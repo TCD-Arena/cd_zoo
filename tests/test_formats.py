@@ -10,7 +10,7 @@ def test_split_and_joint_samples_hold_the_same_data():
     split = load_split_csv("sample_datasets/split_format")
     joint = load_joint_csv("sample_datasets/joint_format")
     assert len(split) == len(joint) == 10
-    for a, b in zip(split, joint):
+    for a, b in zip(split, joint, strict=True):
         assert a.data.shape == b.data.shape == (1000, 5)
         assert np.allclose(a.data.to_numpy(), b.data.to_numpy())
         assert np.array_equal(a.true_graph, b.true_graph)

@@ -1,9 +1,10 @@
 import numpy as np
+import pandas as pd
+from hydra.utils import instantiate
 from tigramite import data_processing as pp
 from tigramite.lpcmci import LPCMCI
-from hydra.utils import instantiate
+
 from methods.pcmciplus import orient_instantaneous
-import pandas as pd
 
 
 def run_lpcmci(data_sample, cfg):
@@ -69,10 +70,7 @@ def run_lpcmci(data_sample, cfg):
 
         # for regression-based CI tests, pc_alpha model selection is not
         # implemented in tigramite; fall back to a standard value.
-        if "RegressionCI" in cfg.ci_test._target_:
-            pc_alpha = 0.01
-        else:
-            pc_alpha = cfg.pc_alpha
+        pc_alpha = 0.01 if "RegressionCI" in cfg.ci_test._target_ else cfg.pc_alpha
 
         results = lpcmci.run_lpcmci(
             tau_max=cfg.max_lag,

@@ -43,13 +43,20 @@ def _download_weights(weight_dir):
         os.remove(zip_path)
 
 
-def _get_model(cfg, device):
+def weight_files(cfg):
+    """The pretrained weight files this config uses (downloaded if missing); their
+    content is part of the method hash (``tools.tools.method_description``)."""
     weight_dir = resolve_repo_path(cfg.weight_path)
     path = os.path.join(weight_dir, cfg.architecture + ".ckpt")
+    if not os.path.exists(path) and cfg.architecture + ".ckpt" in _SHA256:
+        _download_weights(weight_dir)
+    return [path]
+
+
+def _get_model(cfg, device):
+    path = weight_files(cfg)[0]
     key = (path, device)
     if key not in _MODEL_CACHE:
-        if not os.path.exists(path) and cfg.architecture + ".ckpt" in _SHA256:
-            _download_weights(weight_dir)
         model = Architecture_PL.load_from_checkpoint(path, weights_only=False)  # own checkpoint
         _MODEL_CACHE[key] = model.model.eval().to(device)
     return _MODEL_CACHE[key]
@@ -84,16 +91,17 @@ def run_causal_pretraining(X,cfg):
     sample_prep, corr = reshape_long_ts(sample_prep, corr)
     pred =[]
     for x in range(0,corr.shape[0], cfg.batch_size):
-        output = torch.sigmoid(M((sample_prep[x:x+cfg.batch_size], corr[x:x+cfg.batch_size]))).to("cpu").detach().numpy()
+        batch = (sample_prep[x:x+cfg.batch_size], corr[x:x+cfg.batch_size])
+        output = torch.sigmoid(M(batch)).to("cpu").detach().numpy()
         # Sometimes this is an issue as with constant values this can produce overflow. catch this here.
         if np.isnan(output).sum() > 0:
-            print("ISSUE, divergence of output? Possible but should be rare!") 
+            print("ISSUE, divergence of output? Possible but should be rare!")
             output = np.zeros(output.shape)
         pred.append(output)
     pred = np.concatenate(pred,axis=0)
-    if sample_prep.shape[2] != 5:
-        pred = pred[:,:X.shape[1], :X.shape[1], :]
-        
+    # fewer than 5 variables were padded with noise columns: keep the real ones
+    pred = pred[:, :n_vars, :n_vars, :]
+
     # aggregate over the 600-step windows of a long series
     pred = pred.mean(axis=0) if cfg.batch_aggregation == "mean" else pred.max(axis=0)
 
@@ -111,7 +119,7 @@ def reshape_long_ts(sample, corr):
     # This speeds up the process and prevents overflow of the transformer
     """
     if (sample.shape[1] > 600):
-        # we run multiple subsets of the data as batch and mean over the result. 
+        # we run multiple subsets of the data as batch and mean over the result.
         # (the remainder is dropped; n_windows * 600 also covers lengths that are a multiple of 600)
         n_windows = sample.shape[1] // 600
         sample = sample[:, : n_windows * 600, :]
@@ -148,7 +156,7 @@ class Architecture_PL(pl.LightningModule):
         loss_type="ce",
         val_metric="ME",
         regression_head=False,
-        link_thresholds=[0.25, 0.5, 0.75],
+        link_thresholds=(0.25, 0.5, 0.75),
         corr_regularization=False,
         distinguish_mode=False,
         full_representation_mode=False,

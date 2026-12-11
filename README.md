@@ -140,7 +140,7 @@ git clone https://github.com/TCD-Arena/cd_zoo
 cd cd_zoo
 uv sync                         # all methods except AVICI
 uv sync --extra avici           # + AVICI (JAX)
-uv run pytest                   # quick checks: registry, data formats, end-to-end runs (~10 s)
+uv run pytest                   # quick checks: registry, data formats, end-to-end runs (~20 s)
 uv run python validate_methods.py   # behaviour of every method (slow)
 ```
 
@@ -329,7 +329,8 @@ To sweep, use Hydra multirun (`-m`) with comma-separated values, e.g.
 3. **Score**: cd_zoo does no scoring itself. It turns every result into a
    `causal_benchmarks.Prediction` (`tools.tools.to_prediction`: `lagged`, `inst` or
    `summary`, transposed to the scorer's `[cause, effect]` layout) and hands them to
-   `causal_benchmarks.metrics.score_datasets`, which builds the labels and scores up to
+   `causal-benchmarks` (`Benchmark.save` in the bridge script, `metrics.score_datasets` in
+   `example_run.py`; the same scorer), which builds the labels and scores up to
    four views: `SG` (summary graph: a link at any lag, lag 0 included; lagged
    predictions are collapsed with the max over lags), `LSG` (the same for the
    lags from 1 on, for methods with a per-lag output), and for datasets with such labels
@@ -340,11 +341,22 @@ To sweep, use Hydra multirun (`-m`) with comma-separated values, e.g.
    precision / recall / false-positive rate at them). Thresholds are exact, so the
    numbers depend only on the order of a method's scores. See the Scoring section of the
    `causal-benchmarks` README.
-4. **Save** `scoring.csv`, the resolved `config.yaml` and optionally the predictions
-   (`run_methods_on_causal_benchmarks.py`; `example_run.py` prints the table). If a method
-   raises an error on a sample, the sample is reported, scored with an all-zero prediction
-   and counted in the `failed_samples` row of `scoring.csv`; a method that fails on every
-   sample stops the run with its error.
+   `benchmarking()` returns the predictions as a `causal_benchmarks.MethodOutput`, the object
+   the `causal-benchmarks` bridge expects from a method library: next to the predictions it
+   holds `method` and `method_hash` (`tools.tools.method_description`, `method_hash`).
+   `method` has `origin` (the library `cd_zoo`, its git commit and, if there are uncommitted
+   changes, a hash of them), `name` (the method name), `config` (the resolved method config)
+   and `weights` (file name and SHA-256 of the pretrained weights the setting uses; missing
+   weights are downloaded for this). `method_hash` is a SHA-256 over all of it, except the
+   config keys that only say where files are stored (`cache_dir`, `weight_path`): the content
+   of the weights is hashed, not their location. A new cd_zoo commit therefore gives every
+   method a new hash.
+4. **Save**: `run_methods_on_causal_benchmarks.py` hands the `MethodOutput` back to
+   `causal-benchmarks`, which scores and stores the run (`Benchmark.save`, see
+   [Causal-Benchmarks Integration](#causal-benchmarks-integration)); `example_run.py` prints
+   the table. If a method raises an error on a sample, the sample is reported, scored with
+   an all-zero prediction and listed under `failed_samples` in `cd_zoo_run.yaml`; a method
+   that fails on every sample stops the run with its error.
 
 ### Configuration
 
@@ -359,9 +371,11 @@ hyperparameters are `method.<name>=...`, see `config/method/<method>.yaml`), `ci
 |---|---|---|
 | `dataset` | `lorenz96` | name of a `causal-benchmarks` entry |
 | `dataset_kwargs` | `{}` | arguments of the entry's loader, added with `+dataset_kwargs.<key>=<value>`; e.g. for `tcd_arena`: `data_dir`, `run`, `violation`, `size`, `level`, `max_systems` |
-| `restrict_to_n_steps` | `-1` | use only the first N time steps of every series |
+| `preprocessing` | `[]` | preprocessing steps of `causal-benchmarks` (`standardize`, `minmax`, `window`, `aggregate`, `interpolate`, `dropna`, `astype`), applied in order, e.g. `'preprocessing=[standardize,{name: window, length: 500}]'` |
+| `restrict_to_n_steps` | `-1` | use only the first N time steps of every series; shortcut for a first step `{name: window, length: N, where: first}` (a shorter series is an error) |
 | `save_path` | `causal_benchmarks_results/` | results folder |
-| `save_predictions` | `False` | also save the predictions (`preds.p`, one `Prediction` per dataset) |
+| `overwrite` | `false` | replace a stored run whose predictions differ from the new ones (default: warn that the run did not reproduce and keep the stored run) |
+| `skip_existing` | `false` | do not run a method whose run is already stored |
 
 `example_run.py` (`config/example_run.yaml`):
 
@@ -412,8 +426,15 @@ The suite integrates with the [`causal-benchmarks`](https://github.com/Gideon-St
 ground-truth graphs through a single `CausalDataset` interface). Because
 `causal-benchmarks` is pip-installable and returns ready-to-use objects
 (`.data` DataFrame + `.true_graph` adjacency), **no preparation/export step is
-needed** — data is loaded in-process, cd_zoo runs the method (`benchmarking()`), and
-`causal_benchmarks.metrics.score_datasets` does all the scoring:
+needed**. The script follows the bridge of `causal-benchmarks` (`causal_benchmarks.runs`):
+
+1. `causal-benchmarks` loads and preprocesses the data (`BenchmarkConfig.load()`) and hands
+   over the datasets with their **fingerprint** (a hash of the data and labels the method
+   sees) and the hash of the dataset and preprocessing settings;
+2. cd_zoo runs the method (`benchmarking()`) and returns a `MethodOutput`: the predictions,
+   the method description (library `cd_zoo` and its commit, method name, method config,
+   hashes of the pretrained weights) and the **method hash** over it;
+3. `causal-benchmarks` scores the predictions and stores the run (`Benchmark.save`).
 
 ```bash
 # run one method on one benchmark entry
@@ -425,14 +446,25 @@ python run_methods_on_causal_benchmarks.py --multirun \
 ```
 
 Notes:
-- `dataset_kwargs` are passed to the entry's loader (add keys with `+dataset_kwargs.<key>=...`);
-  they are part of the results folder name.
-- Results go to `causal_benchmarks_results/causal_benchmarks/<dataset>[_<kwargs>]/<method>/<job>_<timestamp>/`
-  (`scoring.csv`, `config.yaml`, and with `save_predictions=true` a `preds.p` holding
-  a list with one `causal_benchmarks.Prediction` per dataset, `[cause, effect]`).
+- `dataset_kwargs` are passed to the entry's loader (add keys with `+dataset_kwargs.<key>=...`).
+- Preprocessing (`preprocessing=[...]`, `restrict_to_n_steps`) is done by `causal-benchmarks`,
+  so the fingerprint describes the data the method saw.
+- A run is stored in `causal_benchmarks_results/<data fingerprint>/<method>-<method hash>/`:
+  `run.yaml` (dataset and preprocessing settings, fingerprint, method description and hash,
+  prediction hash, code versions, scoring settings), `predictions.npz` (one
+  `causal_benchmarks.Prediction` per dataset, `[cause, effect]`) and `scores_<scoring hash>.csv`.
+  cd_zoo adds `cd_zoo_run.yaml`: the runtime of the method, the datasets it failed on and the
+  full Hydra config. `causal_benchmarks.load_run(folder)` reads a run and
+  `causal_benchmarks.collect_runs("causal_benchmarks_results")` gives one row per stored table.
+- The same data and method setting (same cd_zoo commit, config and weights) land in the same
+  folder. Running it again compares the new predictions with the stored ones. If they differ,
+  the run did not reproduce: the script prints a warning with the largest difference and the
+  new score table, and keeps the stored run. `overwrite=true` replaces the stored run,
+  `skip_existing=true` skips the method instead of running it again (useful in sweeps).
+  After a new cd_zoo commit every method has a new hash, so its runs go to new folders.
 - Scoring settings (self-links, how the lags are combined into the summary graph, which
   metrics and views are computed) belong to the scorer and are not cd_zoo options; the
-  script uses the defaults of `score_datasets`, which leave the diagonal out and combine
+  script uses the scorer's defaults, which leave the diagonal out and combine
   the lags with the max. See the Scoring section of the `causal-benchmarks` README.
 - Lagged predictions are collapsed to the summary graph with the max over lags (`SG`).
   A method's instantaneous prediction counts as lag 0, since the summary ground truth
@@ -473,8 +505,9 @@ We welcome contributions to the Causal Discovery Zoo! Here's how you can help:
 2. Implement the standard interface: `def run_your_method(data_sample, cfg)`
 3. Add a configuration file in `config/method/your_method.yaml`
 4. Add it to `METHOD_REGISTRY` in `tools/method_loader.py` (and to `IID_METHODS` if it is an i.i.d. method)
-5. Register it in `SPECS` in `validate_methods.py` and check that `uv run python validate_methods.py --methods your_method` passes (a method without a passing validation belongs in `STALE_METHODS`)
-6. Add it to the methods table in this README and describe it in `docs/methods.md`; `uv run pytest` checks that registry, configs and table agree
+5. If it uses pretrained weights, add `weight_files(cfg)` to its module: it returns the weight files (downloading them if missing), whose content enters the method hash
+6. Register it in `SPECS` in `validate_methods.py` and check that `uv run python validate_methods.py --methods your_method` passes (a method without a passing validation belongs in `STALE_METHODS`)
+7. Add it to the methods table in this README and describe it in `docs/methods.md`; `uv run pytest` checks that registry, configs and table agree
 
 
 ## 📄 Citation

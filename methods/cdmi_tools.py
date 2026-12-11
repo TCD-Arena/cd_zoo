@@ -1,21 +1,17 @@
-import numpy as np
-from scipy.stats import ks_2samp
-from sklearn.metrics import mean_squared_error, mean_absolute_error
-import pandas as pd
 import pickle
-from os import listdir
-import yaml
-from sklearn.metrics import roc_auc_score
-import numpy as np
-from gluonts.evaluation.backtest import make_evaluation_predictions
-from gluonts.dataset.common import ListDataset
-from gluonts.trainer import Trainer
-from gluonts.model.deepar import DeepAREstimator
-import pickle
-from gluonts.distribution.multivariate_gaussian import MultivariateGaussianOutput
-import cvxpy as cvx
-from scipy import linalg
 import warnings
+
+import cvxpy as cvx
+import numpy as np
+import pandas as pd
+from gluonts.dataset.common import ListDataset
+from gluonts.distribution.multivariate_gaussian import MultivariateGaussianOutput
+from gluonts.evaluation.backtest import make_evaluation_predictions
+from gluonts.model.deepar import DeepAREstimator
+from gluonts.trainer import Trainer
+from scipy import linalg
+from scipy.stats import ks_2samp
+from sklearn.metrics import mean_absolute_error, mean_squared_error
 
 # this is a custom implementation of: https://github.com/wasimahmadpk/gCause
 
@@ -47,14 +43,14 @@ def solve_sdp(Sigma, tol=1e-3):
     p,_ = corrMatrix.shape
     s = cvx.Variable(p)
     objective = cvx.Maximize(sum(s))
-    constraints = [ 2.0*corrMatrix >> cvx.diag(s) + cvx.diag([tol]*p), 0<=s, s<=1]
+    constraints = [ 2.0*corrMatrix >> cvx.diag(s) + cvx.diag([tol]*p), s >= 0, s<=1]
     prob = cvx.Problem(objective, constraints)
     prob.solve(solver='CVXOPT')
     assert prob.status == cvx.OPTIMAL
     s = np.clip(np.asarray(s.value).flatten(), 0, 1)
     # Scale back the results for a covariance matrix
     return np.multiply(s, np.diag(Sigma))
-    
+
 class GaussianKnockoffs:
     """
     Class GaussianKnockoffs
@@ -100,7 +96,7 @@ class GaussianKnockoffs:
         :param X: A matrix of observations (n x p)
         :return: A matrix of knockoff variables (n x p)
         """
-        n, p = X.shape
+        n, _p = X.shape
         muTilde = X - np.dot(X-np.tile(self.mu,(n,1)), self.SigmaInvDs)
         N = np.random.normal(size=muTilde.shape)
         return muTilde + np.dot(N,self.LV.T)
@@ -181,7 +177,7 @@ def eval_deep_ar_estimator(predictor, data, cfg):
         freq=cfg.freq,
         one_dim_target=False,
     )
-    forecast_it, ts_it = make_evaluation_predictions(
+    forecast_it, _ts_it = make_evaluation_predictions(
         dataset=test_ds,  # test dataset
         predictor=predictor,  # predictor
         num_samples=cfg.num_samples,  # number of sample paths we want for evaluation

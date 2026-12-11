@@ -6,6 +6,14 @@ import numpy as np
 _MODEL_CACHE = {}
 
 
+def weight_files(cfg):
+    """The pretrained weight files this config uses (downloaded if missing); their
+    content is part of the method hash (``tools.tools.method_description``)."""
+    from huggingface_hub import hf_hub_download
+    return [hf_hub_download(repo_id=getattr(cfg, "repo_id", "LAMDA-Tabular/TabCausal"),
+                            filename=getattr(cfg, "checkpoint", "checkpoints/tabcausal-base.pt"))]
+
+
 def _get_model(cfg):
     """Load (once) and cache the pretrained TabCausal predictor from HuggingFace."""
     repo = getattr(cfg, "repo_id", "LAMDA-Tabular/TabCausal")
@@ -13,10 +21,9 @@ def _get_model(cfg):
     device = getattr(cfg, "device", None)
     key = (repo, ckpt)
     if key not in _MODEL_CACHE:
-        from huggingface_hub import hf_hub_download
         from tabcausal import TabCausalPredictor
         print(f"[TabCausal] loading pretrained model from HuggingFace: {repo} :: {ckpt}")
-        path = hf_hub_download(repo_id=repo, filename=ckpt)
+        path = weight_files(cfg)[0]
         _MODEL_CACHE[key] = TabCausalPredictor(path, device=device)
     return _MODEL_CACHE[key]
 
@@ -57,10 +64,7 @@ def run_tabcausal(data_sample, cfg):
         ``checkpoints/tabcausal-base.pt``), ``device`` (default auto).
     """
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
-    if isinstance(data_sample, np.ndarray):
-        X = data_sample.T
-    else:
-        X = data_sample.values
+    X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
     X = np.ascontiguousarray(X, dtype=np.float32)
 
     n_vars = X.shape[1]

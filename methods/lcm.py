@@ -1,12 +1,11 @@
 import os
 
 import numpy as np
-
-from tools.paths import resolve_repo_path
 import torch
-
 from lcm_pytorch.modules.lcm_module import LCMModule
 from lcm_pytorch.utils.utils import lagged_batch_crosscorrelation
+
+from tools.paths import resolve_repo_path
 
 # ---------------------------------------------------------------------------
 # Large Causal Models (Kougioulis et al., 2026) — amortized *temporal*
@@ -48,19 +47,27 @@ def _download_checkpoint(file_id, dest):
     gdown.download(id=file_id, output=dest, quiet=False)
 
 
+def weight_files(cfg):
+    """The pretrained weight files this config uses (downloaded if missing); their
+    content is part of the method hash (``tools.tools.method_description``)."""
+    dest, _cache_dir, size = _checkpoint_path(cfg)
+    if not os.path.exists(dest):
+        if size not in _GDRIVE_IDS:
+            raise ValueError(
+                f"Unknown LCM model_size '{size}'. "
+                f"Available: {sorted(_GDRIVE_IDS)}"
+            )
+        print(f"[LCM] downloading checkpoint '{size}' -> {dest}")
+        _download_checkpoint(_GDRIVE_IDS[size], dest)
+    return [dest]
+
+
 def _get_model(cfg):
     """Load (once) and cache the pretrained LCM selected by cfg.model_size."""
-    dest, cache_dir, size = _checkpoint_path(cfg)
+    dest, _cache_dir, size = _checkpoint_path(cfg)
     key = (os.path.abspath(dest), size)
     if key not in _MODEL_CACHE:
-        if not os.path.exists(dest):
-            if size not in _GDRIVE_IDS:
-                raise ValueError(
-                    f"Unknown LCM model_size '{size}'. "
-                    f"Available: {sorted(_GDRIVE_IDS)}"
-                )
-            print(f"[LCM] downloading checkpoint '{size}' -> {dest}")
-            _download_checkpoint(_GDRIVE_IDS[size], dest)
+        weight_files(cfg)
         model = LCMModule.load_from_checkpoint(dest, map_location="cpu")
         model.model.to("cpu").eval()
         _MODEL_CACHE[key] = model
@@ -97,10 +104,7 @@ def run_lcm(data_sample, cfg):
         ``cache_dir`` (default ``methods/lcm_weights``, relative to the cd_zoo root).
     """
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
-    if isinstance(data_sample, np.ndarray):
-        X = data_sample.T
-    else:
-        X = data_sample.values
+    X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
     X = X.astype(np.float32)
     n_vars = X.shape[1]
 

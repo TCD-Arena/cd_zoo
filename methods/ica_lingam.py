@@ -1,5 +1,5 @@
-import numpy as np
 import lingam
+import numpy as np
 
 
 def run_ica_lingam(data_sample, cfg):
@@ -32,10 +32,7 @@ def run_ica_lingam(data_sample, cfg):
         structural-coefficient magnitudes (no thresholding).
     """
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
-    if isinstance(data_sample, np.ndarray):
-        X = data_sample.T
-    else:
-        X = data_sample.values
+    X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
 
     n_vars = X.shape[1]
     try:

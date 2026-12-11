@@ -1,8 +1,9 @@
 import numpy as np
+import pandas as pd
+from hydra.utils import instantiate
 from tigramite import data_processing as pp
 from tigramite.pcmci import PCMCI
-from hydra.utils import instantiate
-import pandas as pd
+
 
 def run_pcmci(data_sample,cfg):
     c_test  = instantiate(cfg.ci_test)
@@ -12,26 +13,23 @@ def run_pcmci(data_sample,cfg):
     try:
         if isinstance(data_sample, pd.DataFrame):
             dataframe = pp.DataFrame(data_sample.values,
-                                    datatime = np.arange(len(data_sample)), 
+                                    datatime = np.arange(len(data_sample)),
                                     var_names=data_sample.columns,
                                     data_type=np.zeros_like(data_sample.values))
         else:
             dataframe = pp.DataFrame(data_sample.T,
-                            datatime = np.arange(data_sample.T.shape[0]), 
+                            datatime = np.arange(data_sample.T.shape[0]),
                             var_names=np.arange(data_sample.T.shape[1]),
                             data_type=np.zeros_like(data_sample.T))
-            
+
         pcmci = PCMCI(
-            dataframe=dataframe, 
+            dataframe=dataframe,
             cond_ind_test=c_test,
             verbosity=0)
 
         # for regression ci we set pc alpha to 0.01 because model selection is not implemented
-        # in tigramite for this ci test.
-        if "RegressionCI" in cfg.ci_test._target_:
-            pc_alpha = 0.01 # standard value for PCMCI
-        else:
-            pc_alpha = None
+        # in tigramite for this ci test (0.01 is the standard value for PCMCI).
+        pc_alpha = 0.01 if "RegressionCI" in cfg.ci_test._target_ else None
 
         results = pcmci.run_pcmci(tau_max=cfg.max_lag, tau_min=1, pc_alpha=pc_alpha)
         pred = results["p_matrix"]
@@ -41,7 +39,7 @@ def run_pcmci(data_sample,cfg):
         # reverse as these are p values.
         pred = 1 - pred
         if np.isnan(pred).sum() > 0:
-            print("ISSUE detected, prediction set to 0") 
+            print("ISSUE detected, prediction set to 0")
             pred = np.zeros(pred.shape)
         return pred, None
 

@@ -54,10 +54,7 @@ def run_pc(data_sample, cfg):
     are not oriented by colliders / background knowledge remain undirected.
     """
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
-    if isinstance(data_sample, np.ndarray):
-        X = data_sample.T
-    else:
-        X = data_sample.values
+    X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
 
     n_vars = X.shape[1]
     try:

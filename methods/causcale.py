@@ -45,10 +45,10 @@ _CHECKPOINTS = {
 }
 # Architecture of the released checkpoints, as in the official config/inference.yaml
 # (other values are the defaults of src/args.py).
-_ARCH = dict(embed_dim=128, n_heads=16, ffn_embed_dim=512, transformer_num_layers=10,
-             dropout=0.1, scale_data_cols=True, scale_graph_cols=False,
-             scale_graph_rows=False, attn_shape="hnij", head_dim=-1,
-             disable_reduction_unit=False)
+_ARCH = {"embed_dim": 128, "n_heads": 16, "ffn_embed_dim": 512, "transformer_num_layers": 10,
+             "dropout": 0.1, "scale_data_cols": True, "scale_graph_cols": False,
+             "scale_graph_rows": False, "attn_shape": "hnij", "head_dim": -1,
+             "disable_reduction_unit": False}
 _MODEL_CACHE = {}
 
 
@@ -66,10 +66,18 @@ def _modules(cache_dir):
     return mod
 
 
+def weight_files(cfg):
+    """The pretrained weight files this config uses (downloaded if missing); their
+    content is part of the method hash (``tools.tools.method_description``)."""
+    from huggingface_hub import hf_hub_download
+
+    cache_dir = resolve_repo_path(getattr(cfg, "cache_dir", "methods/causcale_weights"))
+    return [hf_hub_download(_HF_REPO, _CHECKPOINTS[getattr(cfg, "checkpoint", "synthetic")], local_dir=cache_dir)]
+
+
 def _get_model(cfg):
     import torch
     import torch.nn as nn
-    from huggingface_hub import hf_hub_download
 
     cache_dir = resolve_repo_path(getattr(cfg, "cache_dir", "methods/causcale_weights"))
     which = getattr(cfg, "checkpoint", "synthetic")
@@ -84,7 +92,7 @@ def _get_model(cfg):
             "encoder": m.TwoStreamEncoder(args),
             "top_layer": m.TopLayer(embed_dim=2 * args.embed_dim, output_dim=3),
         })
-        path = hf_hub_download(_HF_REPO, _CHECKPOINTS[which], local_dir=cache_dir)
+        path = weight_files(cfg)[0]
         # Lightning checkpoint: tensors plus an argparse.Namespace of hyperparameters,
         # loaded without arbitrary unpickling.
         torch.serialization.add_safe_globals([argparse.Namespace])

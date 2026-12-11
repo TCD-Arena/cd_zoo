@@ -1,5 +1,6 @@
-import numpy as np
 import lingam
+import numpy as np
+
 
 def run_varlingam(data_sample, cfg):
 
@@ -16,7 +17,7 @@ def run_varlingam(data_sample, cfg):
         pred = np.zeros((data_sample.shape[1], data_sample.shape[1], cfg.max_lag+1))
 
     if np.isnan(np.array(pred)).sum() > 0:
-        print("ISSUE detected, prediction set to 0") 
+        print("ISSUE detected, prediction set to 0")
         pred = np.zeros(pred.shape)
 
     pred = np.abs(pred)

@@ -1,8 +1,8 @@
 import numpy as np
+import pandas as pd
+from hydra.utils import instantiate
 from tigramite import data_processing as pp
 from tigramite.pcmci import PCMCI
-from hydra.utils import instantiate
-import pandas as pd
 
 
 def orient_instantaneous(instant, graph):
@@ -45,11 +45,8 @@ def run_pcmciplus(data_sample, cfg):
         pcmci = PCMCI(dataframe=dataframe, cond_ind_test=c_test, verbosity=0)
 
         # for regression ci we set pc alpha to 0.01 because model selection is not implemented
-        # in tigramite for this ci test.
-        if "RegressionCI" in cfg.ci_test._target_:
-            pc_alpha = 0.01 # standard value for PCMCI
-        else:
-            pc_alpha = None
+        # in tigramite for this ci test (0.01 is the standard value for PCMCI).
+        pc_alpha = 0.01 if "RegressionCI" in cfg.ci_test._target_ else None
 
         results = pcmci.run_pcmciplus(
             tau_max=cfg.max_lag,

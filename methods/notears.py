@@ -36,11 +36,11 @@ def run_notears(data_sample, cfg):
         if getattr(cfg, "standardize", False):
             X = (X - X.mean(0)) / np.where(X.std(0) > 0, X.std(0), 1.0)
         lambda1 = float(getattr(cfg, "lambda1", 0.1))
-        kw = dict(
-            max_iter=int(getattr(cfg, "max_iter", 100)),
-            h_tol=float(getattr(cfg, "h_tol", 1e-8)),
-            w_threshold=float(getattr(cfg, "w_threshold", 0.0)),
-        )
+        kw = {
+            "max_iter": int(getattr(cfg, "max_iter", 100)),
+            "h_tol": float(getattr(cfg, "h_tol", 1e-8)),
+            "w_threshold": float(getattr(cfg, "w_threshold", 0.0)),
+        }
         sm = from_numpy_lasso(X, beta=lambda1, **kw) if lambda1 > 0 else from_numpy(X, **kw)
         W = nx.to_numpy_array(sm, nodelist=list(range(n_vars)), weight="weight")  # [cause, effect]
         pred = np.abs(W).T

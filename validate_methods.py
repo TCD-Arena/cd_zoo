@@ -79,79 +79,79 @@ N_IID, N_OBS = 6, 1000
 # --------------------------------------------------------------------------- #
 # Method registry: capabilities + thresholds (defaults in DEFAULT_THRESHOLDS)  #
 # --------------------------------------------------------------------------- #
-DEFAULT_THRESHOLDS = dict(summary=0.85, orientation=0.10, lag=0.85, lag_argmax=0.70,
-                          instant=0.80, instant_skeleton=0.85,
-                          skeleton=0.85, null=0.10)
+DEFAULT_THRESHOLDS = {"summary": 0.85, "orientation": 0.10, "lag": 0.85, "lag_argmax": 0.70,
+                          "instant": 0.80, "instant_skeleton": 0.85,
+                          "skeleton": 0.85, "null": 0.10}
 
 SPECS = {
     # time series. window: per-lag output is meaningful; instant: has an instantaneous channel
-    "var":              dict(kind="ts", window=True,  instant=False),
-    "varlingam":        dict(kind="ts", window=True,  instant=True),
+    "var":              {"kind": "ts", "window": True,  "instant": False},
+    "varlingam":        {"kind": "ts", "window": True,  "instant": True},
     # PCMCI+/LPCMCI: lag-0 scores are 1 - p of a symmetric CI test (i->j and j->i tie);
     # the wrappers break the tie with tigramite's graph (orient_contemp, see
     # methods/pcmciplus.py:orient_instantaneous). Without it: directed AUROC 0.912.
-    "pcmciplus":        dict(kind="ts", window=True,  instant=True),
-    "dynotears":        dict(kind="ts", window=True,  instant=True),
+    "pcmciplus":        {"kind": "ts", "window": True,  "instant": True},
+    "dynotears":        {"kind": "ts", "window": True,  "instant": True},
     # lagged |cross-correlation|: autocorrelation spreads a link over neighbouring lags
-    "direct_crosscorr": dict(kind="ts", window=True,  instant=False,
-                             thresholds=dict(lag=0.75, lag_argmax=0.5, summary=0.8)),
-    "lpcmci":           dict(kind="ts", window=True,  instant=True),
+    "direct_crosscorr": {"kind": "ts", "window": True,  "instant": False,
+                             "thresholds": {"lag": 0.75, "lag_argmax": 0.5, "summary": 0.8}},
+    "lpcmci":           {"kind": "ts", "window": True,  "instant": True},
     # 1.5-5 min per fit at T=1000, so a single replicate per scenario
-    "ntsnotears":       dict(kind="ts", window=True,  instant=True, reps=1),
+    "ntsnotears":       {"kind": "ts", "window": True,  "instant": True, "reps": 1},
     # amortized time series (pretrained); CP is limited to <= 5 variables
-    "cp":               dict(kind="ts", window=True,  instant=False),
+    "cp":               {"kind": "ts", "window": True,  "instant": False},
     # LCM: the wrapper reproduces the official evaluation path and illustrative example
     # (``reference`` check), but on generic VAR data the released model recovers pairs
     # only moderately, fails with autocorrelated series and misplaces lags, so the
     # structure checks are information only
-    "lcm":              dict(kind="ts", window=True,  instant=False, reference="lcm",
-                             info=["summary", "orientation", "lag", "lag_argmax", "null"]),
+    "lcm":              {"kind": "ts", "window": True,  "instant": False, "reference": "lcm",
+                             "info": ["summary", "orientation", "lag", "lag_argmax", "null"]},
     # the only released SDCI checkpoint is the springs model (2-D particles, 80 steps):
     # out of distribution here, so structure checks are information only
-    "sdci":             dict(kind="ts", window=False, instant=False,
-                             info=["summary", "orientation", "null"]),
-    "pcmci":            dict(kind="ts", window=True,  instant=False),
-    "svarrfci":         dict(kind="ts", window=True,  instant=True),
+    "sdci":             {"kind": "ts", "window": False, "instant": False,
+                             "info": ["summary", "orientation", "null"]},
+    "pcmci":            {"kind": "ts", "window": True,  "instant": False},
+    "svarrfci":         {"kind": "ts", "window": True,  "instant": True},
     # about 1 min per fit at T=1000 (10 min for the default 3 replicates)
-    "varma_lingam":     dict(kind="ts", window=True,  instant=True),
+    "varma_lingam":     {"kind": "ts", "window": True,  "instant": True},
     # the lag-0 channel of the wrapper stays all-zero on ts_inst (causationentropy returns
     # no lag-0 edges there), so the instantaneous checks are information only
-    "ocse":             dict(kind="ts", window=True,  instant=True,
-                             info=["instant", "instant_skeleton"]),
+    "ocse":             {"kind": "ts", "window": True,  "instant": True,
+                             "info": ["instant", "instant_skeleton"]},
     # i.i.d.
     # Gaussian noise: the causal order is not identifiable, and pruning along a wrong
     # order also drops true edges, so the skeleton degrades too
-    "lingam":           dict(kind="iid", expected=["gauss_orientation"],
-                             thresholds=dict(skeleton=0.75)),
-    "pc":               dict(kind="iid"),
-    "ges":              dict(kind="iid"),
-    "ica_lingam":       dict(kind="iid"),
-    "notears":          dict(kind="iid"),
-    "dagma":            dict(kind="iid"),
+    "lingam":           {"kind": "iid", "expected": ["gauss_orientation"],
+                             "thresholds": {"skeleton": 0.75}},
+    "pc":               {"kind": "iid"},
+    "ges":              {"kind": "iid"},
+    "ica_lingam":       {"kind": "iid"},
+    "notears":          {"kind": "iid"},
+    "dagma":            {"kind": "iid"},
     # amortized i.i.d. (pretrained)
-    "avici":            dict(kind="iid"),
-    "cdfm":             dict(kind="iid"),
+    "avici":            {"kind": "iid"},
+    "cdfm":             {"kind": "iid"},
     # Arrow reverses orientations under symmetric heavy-tailed noise (see module docstring)
-    "arrow":            dict(kind="iid", iid_noise="uniform"),
-    "tabcausal":        dict(kind="iid"),
-    "foundcause":       dict(kind="iid"),
-    "causcale":         dict(kind="iid"),
+    "arrow":            {"kind": "iid", "iid_noise": "uniform"},
+    "tabcausal":        {"kind": "iid"},
+    "foundcause":       {"kind": "iid"},
+    "causcale":         {"kind": "iid"},
     # time-unrolled i.i.d. foundation models (candidates for the TS table)
     # AVICI: ts_inst has uniform noise, under which AVICI reverses orientations (see
     # orientation_alt); the unrolling wrapper itself passes with the other five bases
-    "unrolled_avici": dict(kind="ts", window=True, instant=True, config="unrolled",
-                             overrides=["base=avici"],
-                             info=["instant", "instant_skeleton", "lag_argmax"]),
-    "unrolled_cdfm": dict(kind="ts", window=True, instant=True, config="unrolled",
-                             overrides=["base=cdfm"]),
-    "unrolled_arrow": dict(kind="ts", window=True, instant=True, config="unrolled",
-                             overrides=["base=arrow"]),
-    "unrolled_tabcausal": dict(kind="ts", window=True, instant=True, config="unrolled",
-                             overrides=["base=tabcausal"]),
-    "unrolled_foundcause": dict(kind="ts", window=True, instant=True, config="unrolled",
-                             overrides=["base=foundcause"]),
-    "unrolled_causcale": dict(kind="ts", window=True, instant=True, config="unrolled",
-                             overrides=["base=causcale"]),
+    "unrolled_avici": {"kind": "ts", "window": True, "instant": True, "config": "unrolled",
+                             "overrides": ["base=avici"],
+                             "info": ["instant", "instant_skeleton", "lag_argmax"]},
+    "unrolled_cdfm": {"kind": "ts", "window": True, "instant": True, "config": "unrolled",
+                             "overrides": ["base=cdfm"]},
+    "unrolled_arrow": {"kind": "ts", "window": True, "instant": True, "config": "unrolled",
+                             "overrides": ["base=arrow"]},
+    "unrolled_tabcausal": {"kind": "ts", "window": True, "instant": True, "config": "unrolled",
+                             "overrides": ["base=tabcausal"]},
+    "unrolled_foundcause": {"kind": "ts", "window": True, "instant": True, "config": "unrolled",
+                             "overrides": ["base=foundcause"]},
+    "unrolled_causcale": {"kind": "ts", "window": True, "instant": True, "config": "unrolled",
+                             "overrides": ["base=causcale"]},
 }
 
 # --------------------------------------------------------------------------- #
@@ -195,7 +195,7 @@ def make_ts(kind, seed):
          else rng.standard_normal((T_TS + burn, n)))
     X = np.zeros((T_TS + burn, n))
     for t in range(MAX_LAG, T_TS + burn):
-        lagged = sum(A[l] @ X[t - l - 1] for l in range(MAX_LAG))
+        lagged = sum(A[k] @ X[t - k - 1] for k in range(MAX_LAG))
         X[t] = mix @ (lagged + E[t])
     lag_truth = np.moveaxis(A != 0, 0, -1)  # [effect, cause, lag]
     return X[burn:], lag_truth, B != 0
@@ -224,7 +224,8 @@ def reference_lcm(fn, cfg):
     scores = []
     for s in range(5):
         rng = np.random.default_rng(s)
-        sh = lambda x, k: np.concatenate([np.zeros(k), x[:-k]])
+        def sh(x, k):
+            return np.concatenate([np.zeros(k), x[:-k]])
         v1 = rng.normal(size=500)
         v2 = 3 * sh(v1, 1) + rng.normal(size=500)
         v3 = sh(v2, 2) + 5 * sh(v1, 3) + rng.normal(size=500)
@@ -260,8 +261,8 @@ def run(fn, cfg, X):
     with contextlib.redirect_stdout(buf):
         lagged, instant = fn(pd.DataFrame(X), cfg)
     out = buf.getvalue()
-    err = [l for l in out.splitlines() if "fail" in l.lower() or "error" in l.lower()
-           or "exception" in l.lower() or "nan predicted" in l.lower()]
+    err = [line for line in out.splitlines() if "fail" in line.lower() or "error" in line.lower()
+           or "exception" in line.lower() or "nan predicted" in line.lower()]
     lagged = None if lagged is None else np.asarray(lagged, dtype=float)
     instant = None if instant is None else np.asarray(instant, dtype=float)
     return lagged, instant, err
@@ -290,8 +291,8 @@ class Report:
 
     def add(self, method, scenario, check, value, threshold, ok, note=""):
         status = "INFO" if ok is None else ("PASS" if ok else "FAIL")
-        self.rows.append(dict(method=method, scenario=scenario, check=check,
-                              value=value, threshold=threshold, status=status, note=note))
+        self.rows.append({"method": method, "scenario": scenario, "check": check,
+                              "value": value, "threshold": threshold, "status": status, "note": note})
 
 
 def validate_method(name, spec, reps, rep):

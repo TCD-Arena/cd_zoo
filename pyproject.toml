@@ -1,6 +1,6 @@
 [project]
 name = "cd-zoo"
-version = "0.1.0"
+version = "1.0.0"
 description = "Causal discovery methods (time series and i.i.d.) behind one interface, for TCD-Arena and causal-benchmarks."
 readme = "README.md"
 requires-python = ">=3.11,<3.13"
@@ -52,7 +52,29 @@ avici = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=7"]
+dev = ["pytest>=7", "ruff>=0.17"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+# Vendored code is kept as copied (see docs/provenance.md); the notebook stores its outputs.
+extend-exclude = [
+    "methods/causalnex_structure",
+    "methods/foundcause_src",
+    "methods/cp_models",
+    "methods/svar_tools.py",
+    "methods/ntsnotears_tools.py",
+    "simple_usage.ipynb",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RUF"]
+# The docs use ×, –, → and similar characters on purpose.
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+# CDMI is stale (see STALE_METHODS in tools/method_loader.py): not cleaned up
+"methods/cdmi_tools.py" = ["B006", "B007", "B028", "SIM115"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

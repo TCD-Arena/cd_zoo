@@ -1,10 +1,24 @@
-import numpy as np
 import avici
+import numpy as np
 
 # AVICI's pretrained model is expensive to load (checkpoint download + JAX
 # graph construction), so we cache it at module level and reuse it across
 # samples instead of reloading per call.
 _MODEL_CACHE = {}
+
+
+def weight_files(cfg):
+    """The pretrained weight files this config uses (downloaded if missing); their
+    content is part of the method hash (``tools.tools.method_description``)."""
+    from pathlib import Path
+
+    from avici.definitions import CACHE_SUBDIR, HUGGINGFACE_REPO
+    from huggingface_hub import snapshot_download
+    name = getattr(cfg, "download", "scm-v0")
+    # avici.load_pretrained caches below ./<CACHE_SUBDIR>; this returns that snapshot
+    folder = snapshot_download(repo_id=HUGGINGFACE_REPO, allow_patterns=[f"{name}/*"],
+                               cache_dir=Path("./").resolve() / CACHE_SUBDIR)
+    return sorted(str(p) for p in (Path(folder) / name).iterdir() if p.is_file())
 
 
 def _get_model(cfg):
@@ -33,10 +47,7 @@ def run_avici(data_sample, cfg):
     AUROC ~0.99 on a known linear-Laplace SCM, as-is gives ~0.31.)
     """
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
-    if isinstance(data_sample, np.ndarray):
-        X = data_sample.T
-    else:
-        X = data_sample.values
+    X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
 
     n_vars = X.shape[1]
     try:

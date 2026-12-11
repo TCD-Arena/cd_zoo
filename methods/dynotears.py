@@ -1,6 +1,7 @@
-from methods.causalnex_structure import from_pandas_dynamic  # vendored causalnex 0.12.1
 import numpy as np
 import pandas as pd
+
+from methods.causalnex_structure import from_pandas_dynamic  # vendored causalnex 0.12.1
 
 
 def run_dynotears(data_sample, cfg):
@@ -37,9 +38,9 @@ def reformat_dynotears(data_sample, sm, max_lag):
         lag = x[0][-1]
         cause = x[0].split("_")[0]
         # effect:
-        for key in x[1].keys():
+        for key in x[1]:
             effect = key.split("_")[0]
             value = x[1][key]["weight"]
             result[mapping[effect], mapping[cause], int(lag)] = value
-    
+
     return np.abs(result) # We use the absolute values as prediction for a link to exist

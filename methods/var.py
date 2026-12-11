@@ -1,11 +1,10 @@
-import pandas as pd
 import numpy as np
+import pandas as pd
 from statsmodels.tsa.api import VAR
 
 
-
 def run_var(d, cfg):
-    """ 
+    """
     Simple Granger based strategy on a fitted VAR model.
 
     ``cfg.base_on`` selects what is returned as the score of a link:
@@ -15,13 +14,13 @@ def run_var(d, cfg):
     if cfg.base_on not in ("coefficients", "p_values"):
         raise ValueError(f"base_on must be 'coefficients' or 'p_values', got '{cfg.base_on}'")
     # np or pd.
-    n_vars = d.values.shape[-1] if isinstance(d, pd.DataFrame) else  d.shape[0] 
+    n_vars = d.values.shape[-1] if isinstance(d, pd.DataFrame) else  d.shape[0]
     try:
         res = VAR(d).fit(cfg.max_lag) if isinstance(d, pd.DataFrame) else VAR(d.T).fit(cfg.max_lag)
-        
+
         if cfg.base_on == "p_values":
             pred = 1 - res.pvalues[1:]
-            
+
         else:
             pred = res.params[1:]
             if cfg.absolute_coefficients:
@@ -39,7 +38,7 @@ def run_var(d, cfg):
     except Exception as e:
         print(e)
         pred = np.zeros((n_vars,n_vars,cfg.max_lag))
-        
+
     if np.isnan(pred).sum() > 0:
         print("NAN predicted. replacing with  0")
         pred = np.zeros((n_vars,n_vars,cfg.max_lag))

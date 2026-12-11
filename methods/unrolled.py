@@ -62,9 +62,9 @@ def _base_method(cfg):
 
 
 def unroll(X, max_lag):
-    """(T, D) series -> (T - L, D * (L + 1)) window matrix, block l = lag l."""
+    """(T, D) series -> (T - L, D * (L + 1)) window matrix, block k = lag k."""
     T = X.shape[0]
-    return np.concatenate([X[max_lag - l:T - l] for l in range(max_lag + 1)], axis=1)
+    return np.concatenate([X[max_lag - k:T - k] for k in range(max_lag + 1)], axis=1)
 
 
 def fold(big, n_vars, max_lag):
@@ -73,17 +73,14 @@ def fold(big, n_vars, max_lag):
     rows = big[:n_vars]                                   # effects at time t
     instant = rows[:, :n_vars].copy()
     np.fill_diagonal(instant, 0.0)
-    lagged = np.stack([rows[:, l * n_vars:(l + 1) * n_vars]
-                       for l in range(1, max_lag + 1)], axis=2)
+    lagged = np.stack([rows[:, k * n_vars:(k + 1) * n_vars]
+                       for k in range(1, max_lag + 1)], axis=2)
     return lagged, instant
 
 
 def run_unrolled(data_sample, cfg):
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
-    if isinstance(data_sample, np.ndarray):
-        X = data_sample.T
-    else:
-        X = data_sample.values
+    X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
     X = X.astype(float)
     n_vars, L = X.shape[1], int(cfg.max_lag)
 

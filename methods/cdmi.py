@@ -1,5 +1,5 @@
-import pandas as pd
 import numpy as np
+import pandas as pd
 
 # hotfix for numpy version that is too modern
 try:
@@ -9,9 +9,10 @@ except Exception:
     np.float = np.float64
     import mxnet as mx
 
-from methods.cdmi_tools import train_deep_ar_estimator as train_estimator
-from methods.cdmi_tools import eval_deep_ar_estimator as eval_func
 from methods.cdmi_tools import cdmi
+from methods.cdmi_tools import eval_deep_ar_estimator as eval_func
+from methods.cdmi_tools import train_deep_ar_estimator as train_estimator
+
 
 # Adapted from CDMI_light repository.
 def run_cdmi(data_sample, cfg):
@@ -20,12 +21,12 @@ def run_cdmi(data_sample, cfg):
 
     if isinstance(data_sample, np.ndarray):
         data_sample = pd.DataFrame(data_sample.T)
-        
+
     training_length = cfg.training_length
     training_data = data_sample.iloc[:training_length]
     num_windows = cfg.num_windows
 
-    M = train_estimator(training_data,cfg) 
+    M = train_estimator(training_data,cfg)
     # careful! depending on the metric smaller is more causal (p-value)
     pvals_stack  = cdmi(
         data_sample, M,eval_func,training_length, num_windows, cfg
@@ -34,7 +35,7 @@ def run_cdmi(data_sample, cfg):
 
     # remove batch dimension here.
     if np.isnan(np.array(res)).sum() > 0:
-        print("ISSUE detected, prediction set to 0") 
+        print("ISSUE detected, prediction set to 0")
         res = np.zeros(res.shape)
     return res, None # No instant links predictable.
 

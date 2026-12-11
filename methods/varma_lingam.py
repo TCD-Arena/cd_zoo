@@ -1,5 +1,5 @@
-import numpy as np
 import lingam
+import numpy as np
 
 
 def run_varma_lingam(data_sample, cfg):

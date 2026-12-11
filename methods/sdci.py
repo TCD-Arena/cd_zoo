@@ -19,11 +19,11 @@ import hashlib
 import os
 
 import numpy as np
-
-from tools.paths import resolve_repo_path
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+
+from tools.paths import resolve_repo_path
 
 # ---------------------------------------------------------------------------
 # Vendored model components (adapted from charlio23/SDCI, MIT-licensed parts
@@ -171,22 +171,29 @@ def _checkpoint_path(cfg):
     return os.path.join(cache_dir, _CKPT_NAME), cache_dir
 
 
+def weight_files(cfg):
+    """The pretrained weight files this config uses (downloaded if missing); their
+    content is part of the method hash (``tools.tools.method_description``)."""
+    dest, _cache_dir = _checkpoint_path(cfg)
+    if not os.path.exists(dest):
+        print(f"[SDCI] downloading checkpoint -> {dest}")
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        import gdown
+        gdown.download(id=_GDRIVE_ID, output=dest + ".part", quiet=False)
+        with open(dest + ".part", "rb") as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        if digest != _SHA256:
+            os.remove(dest + ".part")
+            raise RuntimeError(f"[SDCI] checksum mismatch for the downloaded checkpoint ({digest})")
+        os.replace(dest + ".part", dest)
+    return [dest]
+
+
 def _get_model(cfg):
     """Load (once) and cache the pretrained SDCI MLP encoder."""
-    dest, cache_dir = _checkpoint_path(cfg)
+    dest = weight_files(cfg)[0]
     key = os.path.abspath(dest)
     if key not in _MODEL_CACHE:
-        if not os.path.exists(dest):
-            print(f"[SDCI] downloading checkpoint -> {dest}")
-            os.makedirs(os.path.dirname(dest), exist_ok=True)
-            import gdown
-            gdown.download(id=_GDRIVE_ID, output=dest + ".part", quiet=False)
-            with open(dest + ".part", "rb") as f:
-                digest = hashlib.sha256(f.read()).hexdigest()
-            if digest != _SHA256:
-                os.remove(dest + ".part")
-                raise RuntimeError(f"[SDCI] checksum mismatch for the downloaded checkpoint ({digest})")
-            os.replace(dest + ".part", dest)
         # third-party checkpoint: tensors only, no arbitrary unpickling
         ckpt = torch.load(dest, map_location="cpu", weights_only=True)
         enc = MLPEncoder(
@@ -260,10 +267,7 @@ def run_sdci(data_sample, cfg):
     cfg : OmegaConf
         ``cache_dir`` (default ``methods/sdci_weights``, relative to the cd_zoo root).
     """
-    if isinstance(data_sample, np.ndarray):
-        X = data_sample.T
-    else:
-        X = data_sample.values
+    X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
     X = X.astype(np.float32)
     n_vars = X.shape[1]
 

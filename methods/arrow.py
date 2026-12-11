@@ -7,6 +7,17 @@ import torch
 _MODEL_CACHE = {}
 
 
+def weight_files(cfg):
+    """The pretrained weight files this config uses (downloaded if missing); their
+    content is part of the method hash (``tools.tools.method_description``)."""
+    import inspect
+
+    from arrowfm import ArrowPredictor
+    from huggingface_hub import hf_hub_download
+    defaults = inspect.signature(ArrowPredictor.__init__).parameters      # what ArrowPredictor() fetches
+    return [hf_hub_download(repo_id=defaults["repo_id"].default, filename=defaults["filename"].default)]
+
+
 def _get_model(cfg):
     """Load (once) and cache the pretrained Arrow predictor."""
     if "arrow" not in _MODEL_CACHE:
@@ -50,10 +61,7 @@ def run_arrow(data_sample, cfg):
         (no hyperparameters; the model is loaded from the released checkpoint)
     """
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
-    if isinstance(data_sample, np.ndarray):
-        X = data_sample.T
-    else:
-        X = data_sample.values
+    X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
 
     n_vars = X.shape[1]
     try:

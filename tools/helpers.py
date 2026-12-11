@@ -1,17 +1,15 @@
-import numpy as np
-import pandas as pd
-
 import pickle
 from pathlib import Path
 
-from causal_benchmarks import CausalDataset
-import matplotlib.pyplot as plt
 import matplotlib as mpl
-
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from causal_benchmarks import CausalDataset
 
 
 def simple_sample_display(sample_data):
-    fig, axs = plt.subplots(len(sample_data.columns),1)
+    _fig, axs = plt.subplots(len(sample_data.columns),1)
     cmap = mpl.colormaps['plasma']
     # Take colors at regular intervals spanning the colormap.
     for n,s in enumerate(sample_data.columns):
@@ -41,7 +39,7 @@ def remove_trailing_nans(sample_prep):
     Removes samples until the last non-nan value.
     """
     check_trailing_nans = np.where(sample_prep.isnull().values.any(axis=1) == 0)[0]
-    if not len(check_trailing_nans) == 0:
+    if len(check_trailing_nans) != 0:
         sample_prep = sample_prep[
             check_trailing_nans.min() : check_trailing_nans.max() + 1
         ]

@@ -63,21 +63,23 @@ STALE_METHODS = {
     "fpcmci": "needs causalflow, which is not in the uv environment",
     "svarfci": "did not finish one 5-variable, 1000-step series within 25 minutes (default max_lag=5)",
     "crosscorr": "CausalRivers heuristic with binary output; fails the graph and null checks of validate_methods.py",
-    "physical": "CausalRivers heuristic (orders variables by their mean); fails the graph and orientation checks of validate_methods.py",
-    "combo": "CausalRivers heuristic (crosscorr + physical); fails the graph and orientation checks of validate_methods.py",
+    "physical": ("CausalRivers heuristic (orders variables by their mean); "
+                 "fails the graph and orientation checks of validate_methods.py"),
+    "combo": ("CausalRivers heuristic (crosscorr + physical); "
+              "fails the graph and orientation checks of validate_methods.py"),
 }
 
 
 def load_cd_method(method_name: str):
     """
     Centralized method loader for causal discovery methods.
-    
+
     Args:
         method_name: Name of the method to load
-        
+
     Returns:
         The causal discovery method function
-        
+
     Raises:
         ValueError: If method_name is not in the registry
     """
@@ -87,7 +89,7 @@ def load_cd_method(method_name: str):
             f"Invalid method: '{method_name}'. "
             f"Available methods: {available_methods}"
         )
-    
+
     if method_name in STALE_METHODS:
         warnings.warn(
             f"'{method_name}' is a stale cd_zoo method (not validated, not maintained): "
