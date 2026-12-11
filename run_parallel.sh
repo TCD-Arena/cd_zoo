@@ -39,6 +39,7 @@ export -f run_job
 
 n=$(grep -cvE '^\s*(#|$)' "$jobs_file" || true)
 echo "$n jobs, ${JOBS:-4} at a time, logs in $LOG"
-grep -vE '^\s*(#|$)' "$jobs_file" | nl -n rz -w 4 -s ' ' \
+# trailing blanks would make xargs -L join a line with the next one
+grep -vE '^\s*(#|$)' "$jobs_file" | sed 's/[[:space:]]*$//' | nl -n rz -w 4 -s ' ' \
   | xargs -P "${JOBS:-4}" -L 1 bash -c 'run_job "$@"' _ | tee "$LOG/summary.txt"
 echo "done: $(grep -c '^ok' "$LOG/summary.txt" || true) ok, $(grep -c '^FAIL' "$LOG/summary.txt" || true) failed"
