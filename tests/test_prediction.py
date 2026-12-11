@@ -56,6 +56,19 @@ def test_benchmarking_survives_a_failing_sample():
     assert not predictions[1].lagged.any() and not predictions[1].inst.any()
 
 
+def test_benchmarking_counts_a_nan_output_as_failed():
+    import pandas as pd
+
+    from tools.tools import benchmarking
+
+    def method(sample, cfg):                                  # NaN on the 4-variable sample
+        v = sample.shape[1]
+        return np.full((v, v), np.nan if v == 4 else 1.0), None
+
+    output, failed = benchmarking([pd.DataFrame(np.zeros((10, v))) for v in (3, 4)], _cfg(), method)
+    assert failed == [1] and not output.predictions[1].summary.any()
+
+
 def test_benchmarking_raises_when_every_sample_fails():
     import pandas as pd
 

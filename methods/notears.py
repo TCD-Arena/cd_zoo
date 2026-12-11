@@ -30,27 +30,19 @@ def run_notears(data_sample, cfg):
     X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
     X = np.asarray(X, dtype=float)
     n_vars = X.shape[1]
-    try:
-        from methods.causalnex_structure.notears import from_numpy, from_numpy_lasso
+    from methods.causalnex_structure.notears import from_numpy, from_numpy_lasso
 
-        if getattr(cfg, "standardize", False):
-            X = (X - X.mean(0)) / np.where(X.std(0) > 0, X.std(0), 1.0)
-        lambda1 = float(getattr(cfg, "lambda1", 0.1))
-        kw = {
-            "max_iter": int(getattr(cfg, "max_iter", 100)),
-            "h_tol": float(getattr(cfg, "h_tol", 1e-8)),
-            "w_threshold": float(getattr(cfg, "w_threshold", 0.0)),
-        }
-        sm = from_numpy_lasso(X, beta=lambda1, **kw) if lambda1 > 0 else from_numpy(X, **kw)
-        W = nx.to_numpy_array(sm, nodelist=list(range(n_vars)), weight="weight")  # [cause, effect]
-        pred = np.abs(W).T
-        np.fill_diagonal(pred, 0.0)
-    except Exception as e:
-        print(f"NOTEARS failed, predicting zeros: {e}")
-        pred = np.zeros((n_vars, n_vars))
-
-    if np.isnan(pred).sum() > 0:
-        print("NAN predicted. replacing with 0")
-        pred = np.zeros(pred.shape)
+    if getattr(cfg, "standardize", False):
+        X = (X - X.mean(0)) / np.where(X.std(0) > 0, X.std(0), 1.0)
+    lambda1 = float(getattr(cfg, "lambda1", 0.1))
+    kw = {
+        "max_iter": int(getattr(cfg, "max_iter", 100)),
+        "h_tol": float(getattr(cfg, "h_tol", 1e-8)),
+        "w_threshold": float(getattr(cfg, "w_threshold", 0.0)),
+    }
+    sm = from_numpy_lasso(X, beta=lambda1, **kw) if lambda1 > 0 else from_numpy(X, **kw)
+    W = nx.to_numpy_array(sm, nodelist=list(range(n_vars)), weight="weight")  # [cause, effect]
+    pred = np.abs(W).T
+    np.fill_diagonal(pred, 0.0)
 
     return pred, None

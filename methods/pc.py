@@ -56,22 +56,13 @@ def run_pc(data_sample, cfg):
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
     X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
 
-    n_vars = X.shape[1]
-    try:
-        cg = pc(
-            X,
-            alpha=cfg.alpha,
-            indep_test=cfg.indep_test,
-            stable=True,
-            show_progress=False,
-        )
-        pred = _cpdag_to_scores(cg.G.graph)  # [effect, cause]
-    except Exception as e:
-        print(f"PC failed, predicting zeros: {e}")
-        pred = np.zeros((n_vars, n_vars))
-
-    if np.isnan(pred).sum() > 0:
-        print("NAN predicted. replacing with 0")
-        pred = np.zeros(pred.shape)
+    cg = pc(
+        X,
+        alpha=cfg.alpha,
+        indep_test=cfg.indep_test,
+        stable=True,
+        show_progress=False,
+    )
+    pred = _cpdag_to_scores(cg.G.graph)  # [effect, cause]
 
     return pred, None  # No lags / no separate instant graph: single summary.

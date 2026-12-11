@@ -44,18 +44,9 @@ def run_ges(data_sample, cfg):
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
     X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
 
-    n_vars = X.shape[1]
-    try:
-        score_func = getattr(cfg, "score_func", "local_score_BIC")
-        maxP = getattr(cfg, "maxP", None)
-        Record = ges(X, score_func=score_func, maxP=maxP)
-        pred = _cpdag_to_scores(Record["G"].graph)  # [effect, cause]
-    except Exception as e:
-        print(f"GES failed, predicting zeros: {e}")
-        pred = np.zeros((n_vars, n_vars))
-
-    if np.isnan(pred).sum() > 0:
-        print("NAN predicted. replacing with 0")
-        pred = np.zeros(pred.shape)
+    score_func = getattr(cfg, "score_func", "local_score_BIC")
+    maxP = getattr(cfg, "maxP", None)
+    Record = ges(X, score_func=score_func, maxP=maxP)
+    pred = _cpdag_to_scores(Record["G"].graph)  # [effect, cause]
 
     return pred, None  # No lags / no separate instant graph: single summary.

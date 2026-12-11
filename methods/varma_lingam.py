@@ -52,23 +52,14 @@ def run_varma_lingam(data_sample, cfg):
         data_sample = data_sample.T
 
     order = tuple(cfg.order) if hasattr(cfg.order, "__iter__") else (cfg.order, 1)
-    try:
-        model = lingam.VARMALiNGAM(
-            order=order, criterion=cfg.criterion, prune=cfg.prune
-        )
-        model.fit(data_sample)
+    model = lingam.VARMALiNGAM(
+        order=order, criterion=cfg.criterion, prune=cfg.prune
+    )
+    model.fit(data_sample)
 
-        psis = np.asarray(model.adjacency_matrices_[0])  # (p, N, N)
-        # transpose to [effect, cause, lag], same as VAR-LiNGAM
-        pred = np.transpose(psis, axes=[1, 2, 0])
-    except Exception as e:
-        print(f"VARMA-LiNGAM fit failed, predicting zeros: {e}")
-        n = data_sample.shape[1]
-        pred = np.zeros((n, n, order[0] + 1))  # lag 0 + AR lags, as psis
-
-    if np.isnan(np.array(pred)).sum() > 0:
-        print("ISSUE detected, prediction set to 0")
-        pred = np.zeros(pred.shape)
+    psis = np.asarray(model.adjacency_matrices_[0])  # (p, N, N)
+    # transpose to [effect, cause, lag], same as VAR-LiNGAM
+    pred = np.transpose(psis, axes=[1, 2, 0])
 
     pred = np.abs(pred)
     # psis[0] = instantaneous (lag 0), psis[1:] = lagged AR

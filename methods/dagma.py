@@ -42,45 +42,36 @@ def run_dagma(data_sample, cfg):
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
     X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
 
-    n_vars = X.shape[1]
+    from dagma.linear import DagmaLinear
+
+    loss_type = getattr(cfg, "loss_type", "l2")
+    lambda1 = getattr(cfg, "lambda1", 0.02)
+    w_threshold = getattr(cfg, "w_threshold", 0.0)
+
+    model = DagmaLinear(loss_type=loss_type, verbose=False)
+    # DAGMA hardcodes a tqdm progress bar via `from tqdm.auto import tqdm`
+    # + `with tqdm(total=...) as pbar:`. Silence it by temporarily
+    # replacing that module-level name with a no-op context manager.
+    import sys
+    _dl = sys.modules.get("dagma.linear")
+
+    class _NoPbar:
+        def __init__(self, *a, **k): pass
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+        def update(self, *a, **k): pass
+        def close(self): pass
+
+    _orig_tqdm = getattr(_dl, "tqdm", None) if _dl else None
+    if _dl is not None:
+        _dl.tqdm = _NoPbar
     try:
-        from dagma.linear import DagmaLinear
-
-        loss_type = getattr(cfg, "loss_type", "l2")
-        lambda1 = getattr(cfg, "lambda1", 0.02)
-        w_threshold = getattr(cfg, "w_threshold", 0.0)
-
-        model = DagmaLinear(loss_type=loss_type, verbose=False)
-        # DAGMA hardcodes a tqdm progress bar via `from tqdm.auto import tqdm`
-        # + `with tqdm(total=...) as pbar:`. Silence it by temporarily
-        # replacing that module-level name with a no-op context manager.
-        import sys
-        _dl = sys.modules.get("dagma.linear")
-
-        class _NoPbar:
-            def __init__(self, *a, **k): pass
-            def __enter__(self): return self
-            def __exit__(self, *a): pass
-            def update(self, *a, **k): pass
-            def close(self): pass
-
-        _orig_tqdm = getattr(_dl, "tqdm", None) if _dl else None
-        if _dl is not None:
-            _dl.tqdm = _NoPbar
-        try:
-            W = model.fit(X, lambda1=lambda1, w_threshold=w_threshold)
-        finally:
-            if _dl is not None and _orig_tqdm is not None:
-                _dl.tqdm = _orig_tqdm
-        W = np.asarray(W)
-        pred = np.abs(W).T  # [cause, effect] -> [effect, cause]
-        np.fill_diagonal(pred, 0.0)
-    except Exception as e:
-        print(f"DAGMA failed, predicting zeros: {e}")
-        pred = np.zeros((n_vars, n_vars))
-
-    if np.isnan(pred).sum() > 0:
-        print("NAN predicted. replacing with 0")
-        pred = np.zeros(pred.shape)
+        W = model.fit(X, lambda1=lambda1, w_threshold=w_threshold)
+    finally:
+        if _dl is not None and _orig_tqdm is not None:
+            _dl.tqdm = _orig_tqdm
+    W = np.asarray(W)
+    pred = np.abs(W).T  # [cause, effect] -> [effect, cause]
+    np.fill_diagonal(pred, 0.0)
 
     return pred, None  # No lags / no separate instant graph: single summary.

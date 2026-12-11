@@ -108,64 +108,56 @@ def run_lcm(data_sample, cfg):
     X = X.astype(np.float32)
     n_vars = X.shape[1]
 
-    try:
-        if n_vars > _MAX_VAR:
-            raise ValueError(
-                f"LCM supports at most {_MAX_VAR} variables, got {n_vars}."
-            )
+    if n_vars > _MAX_VAR:
+        raise ValueError(
+            f"LCM supports at most {_MAX_VAR} variables, got {n_vars}."
+        )
 
-        model = _get_model(cfg)
-        M = model.model
+    model = _get_model(cfg)
+    M = model.model
 
-        # Normalisation to [0, 1] (as in the official evaluation code,
-        # lcm_pytorch.utils.misc_utils).
-        X = (X - X.min()) / (X.max() - X.min() + 1e-8)
-        Xt = torch.from_numpy(X)
+    # Normalisation to [0, 1] (as in the official evaluation code,
+    # lcm_pytorch.utils.misc_utils).
+    X = (X - X.min()) / (X.max() - X.min() + 1e-8)
+    Xt = torch.from_numpy(X)
 
-        # The official evaluation does NOT pad the time axis: shorter series
-        # are fed as they are (padding them with noise to 500 steps reduced
-        # AUROC from .64 to .49 on 250-step series). Series longer than the
-        # 500-step context are split into consecutive 500-step windows whose
-        # predictions are averaged (cfg.window_average, default True); with
-        # window_average=False they are truncated to the first 500 steps, as
-        # in the official code.
-        if Xt.shape[0] > _MAX_SEQ_LEN and getattr(cfg, "window_average", True):
-            n_win = Xt.shape[0] // _MAX_SEQ_LEN
-            windows = [Xt[k * _MAX_SEQ_LEN:(k + 1) * _MAX_SEQ_LEN] for k in range(n_win)]
-        else:
-            windows = [Xt[:_MAX_SEQ_LEN]]
+    # The official evaluation does NOT pad the time axis: shorter series
+    # are fed as they are (padding them with noise to 500 steps reduced
+    # AUROC from .64 to .49 on 250-step series). Series longer than the
+    # 500-step context are split into consecutive 500-step windows whose
+    # predictions are averaged (cfg.window_average, default True); with
+    # window_average=False they are truncated to the first 500 steps, as
+    # in the official code.
+    if Xt.shape[0] > _MAX_SEQ_LEN and getattr(cfg, "window_average", True):
+        n_win = Xt.shape[0] // _MAX_SEQ_LEN
+        windows = [Xt[k * _MAX_SEQ_LEN:(k + 1) * _MAX_SEQ_LEN] for k in range(n_win)]
+    else:
+        windows = [Xt[:_MAX_SEQ_LEN]]
 
-        preds = []
-        for W in windows:
-            # Pad variables up to the model's V_max with low-variance noise.
-            var_dif = _MAX_VAR - W.shape[1]
-            if var_dif > 0:
-                # same N(0, 0.01) noise as the official code, but seeded so predictions are deterministic
-                gen = torch.Generator().manual_seed(0)
-                W = torch.cat([W, torch.normal(0, 0.01, (W.shape[0], var_dif), generator=gen)], dim=1)
-            with torch.no_grad():
-                corr = lagged_batch_crosscorrelation(W.unsqueeze(0), _MAX_LAG)
-                corr = torch.nan_to_num(corr, nan=0.0)
-                preds.append(torch.sigmoid(M((W.unsqueeze(0), corr))).squeeze(0).numpy())
-        pred = np.mean(preds, axis=0)
+    preds = []
+    for W in windows:
+        # Pad variables up to the model's V_max with low-variance noise.
+        var_dif = _MAX_VAR - W.shape[1]
+        if var_dif > 0:
+            # same N(0, 0.01) noise as the official code, but seeded so predictions are deterministic
+            gen = torch.Generator().manual_seed(0)
+            W = torch.cat([W, torch.normal(0, 0.01, (W.shape[0], var_dif), generator=gen)], dim=1)
+        with torch.no_grad():
+            corr = lagged_batch_crosscorrelation(W.unsqueeze(0), _MAX_LAG)
+            corr = torch.nan_to_num(corr, nan=0.0)
+            preds.append(torch.sigmoid(M((W.unsqueeze(0), corr))).squeeze(0).numpy())
+    pred = np.mean(preds, axis=0)
 
-        # Remove self-loops: the diagonal of every lag slice.
-        idx = np.arange(pred.shape[0])
-        pred[idx, idx, :] = 0.0
+    # Remove self-loops: the diagonal of every lag slice.
+    idx = np.arange(pred.shape[0])
+    pred[idx, idx, :] = 0.0
 
-        # Keep only the real (top-left) variables, discarding padding columns.
-        pred = pred[:n_vars, :n_vars, :]
+    # Keep only the real (top-left) variables, discarding padding columns.
+    pred = pred[:n_vars, :n_vars, :]
 
-        # Flip the lag axis: model emits index 0 = highest lag, cd_zoo expects
-        # index 0 = lag 1 (ascending).
-        pred = np.flip(pred, axis=2)
+    # Flip the lag axis: model emits index 0 = highest lag, cd_zoo expects
+    # index 0 = lag 1 (ascending).
+    pred = np.flip(pred, axis=2)
 
-    except Exception as e:
-        print(f"LCM failed, predicting zeros: {e}")
-        pred = np.zeros((n_vars, n_vars, _MAX_LAG))
-
-    if np.isnan(pred).sum() > 0:
-        print("NAN predicted by LCM. replacing with 0")
-        pred = np.zeros((n_vars, n_vars, _MAX_LAG))
 
     return pred, None  # No separate instant channel.

@@ -354,9 +354,11 @@ To sweep, use Hydra multirun (`-m`) with comma-separated values, e.g.
 4. **Save**: `run_methods_on_causal_benchmarks.py` hands the `MethodOutput` back to
    `causal-benchmarks`, which scores and stores the run (`Benchmark.save`, see
    [Causal-Benchmarks Integration](#causal-benchmarks-integration)); `example_run.py` prints
-   the table. If a method raises an error on a sample, the sample is reported, scored with
-   an all-zero prediction and listed under `failed_samples` in `cd_zoo_run.yaml`; a method
-   that fails on every sample stops the run with its error.
+   the table. If a method raises an error on a sample or returns NaN, the sample is reported,
+   scored with an all-zero prediction and listed under `failed_samples` in `cd_zoo_run.yaml`;
+   a method that fails on every sample stops the run with its error. The wrappers do not
+   catch errors themselves, so every failure shows up there (e.g. CP on more than 5
+   variables).
 
 ### Configuration
 
@@ -375,7 +377,8 @@ hyperparameters are `method.<name>=...`, see `config/method/<method>.yaml`), `ci
 | `restrict_to_n_steps` | `-1` | use only the first N time steps of every series; shortcut for a first step `{name: window, length: N, where: first}` (a shorter series is an error) |
 | `save_path` | `causal_benchmarks_results/` | results folder |
 | `overwrite` | `false` | replace a stored run whose predictions differ from the new ones (default: warn that the run did not reproduce and keep the stored run) |
-| `skip_existing` | `false` | do not run a method whose run is already stored |
+| `scoring` | `{}` | scoring settings of `causal-benchmarks` (`include_diagonal`, `summary_aggregation`: `max`/`sum`/`mean`, `exclude_metrics`, `exclude_graph_types`), e.g. `+scoring.summary_aggregation=mean`; empty = its defaults. Each setting is stored as its own `scores_<scoring hash>.csv` next to the same predictions |
+| `skip_existing` | `false` | do not run a method whose run is already stored; its stored predictions are scored with `scoring` if that table is not stored yet |
 
 `example_run.py` (`config/example_run.yaml`):
 

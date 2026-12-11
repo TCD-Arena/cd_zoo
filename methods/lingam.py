@@ -21,17 +21,8 @@ def run_lingam(data_sample, cfg):
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
     X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
 
-    n_vars = X.shape[1]
-    try:
-        model = lingam.DirectLiNGAM(random_state=cfg.random_state)
-        model.fit(X)
-        pred = np.abs(model.adjacency_matrix_)  # [effect, cause]
-    except Exception as e:
-        print(f"DirectLiNGAM failed, predicting zeros: {e}")
-        pred = np.zeros((n_vars, n_vars))
-
-    if np.isnan(pred).sum() > 0:
-        print("NAN predicted. replacing with 0")
-        pred = np.zeros(pred.shape)
+    model = lingam.DirectLiNGAM(random_state=cfg.random_state)
+    model.fit(X)
+    pred = np.abs(model.adjacency_matrix_)  # [effect, cause]
 
     return pred, None  # No lags / no separate instant graph: single summary.

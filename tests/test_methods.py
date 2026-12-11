@@ -45,12 +45,22 @@ def test_cp_windows_of_long_series(T, windows):
     assert corr.shape[0] == sample.shape[0]
 
 
-def test_varma_lingam_fallback_has_all_lags():
+def test_a_failing_fit_raises():
+    """Wrappers do not predict zeros on their own: benchmarking() counts the sample as failed."""
     from methods.varma_lingam import run_varma_lingam
 
     cfg = OmegaConf.load("config/method/varma_lingam.yaml")
-    lagged, instant = run_varma_lingam(pd.DataFrame(np.ones((5, 3))), cfg)   # constant data: the fit fails
-    assert lagged.shape == (3, 3, cfg.order[0]) and instant.shape == (3, 3)
+    with pytest.raises(Exception):  # noqa: B017 (whatever lingam raises on constant data)
+        run_varma_lingam(pd.DataFrame(np.ones((5, 3))), cfg)
+
+
+def test_cp_rejects_more_than_five_variables():
+    pytest.importorskip("torch")
+    from methods.causal_pretraining import run_causal_pretraining
+
+    cfg = OmegaConf.load("config/method/cp.yaml")
+    with pytest.raises(ValueError, match="at most 5 variables"):
+        run_causal_pretraining(pd.DataFrame(np.random.default_rng(0).normal(size=(100, 6))), cfg)
 
 
 def test_lingam_criterion_defaults_are_null():

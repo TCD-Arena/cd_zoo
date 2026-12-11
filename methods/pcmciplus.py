@@ -24,50 +24,42 @@ def orient_instantaneous(instant, graph):
 def run_pcmciplus(data_sample, cfg):
     c_test = instantiate(cfg.ci_test)
     # cd_zoo convention: ndarray is (vars, time), DataFrame is (time, vars).
-    n_vars = data_sample.shape[1] if isinstance(data_sample, pd.DataFrame) else data_sample.shape[0]
 
-    try:
-        if isinstance(data_sample, pd.DataFrame):
-            dataframe = pp.DataFrame(
-                data_sample.values,
-                datatime=np.arange(len(data_sample)),
-                var_names=data_sample.columns,
-                data_type=np.zeros_like(data_sample.values)
-            )
-        else:
-            dataframe = pp.DataFrame(
-                data_sample.T,
-                datatime=np.arange(data_sample.T.shape[0]),
-                var_names=np.arange(data_sample.T.shape[1]),
-                data_type=np.zeros_like(data_sample.T)
-            )
-
-        pcmci = PCMCI(dataframe=dataframe, cond_ind_test=c_test, verbosity=0)
-
-        # for regression ci we set pc alpha to 0.01 because model selection is not implemented
-        # in tigramite for this ci test (0.01 is the standard value for PCMCI).
-        pc_alpha = 0.01 if "RegressionCI" in cfg.ci_test._target_ else None
-
-        results = pcmci.run_pcmciplus(
-            tau_max=cfg.max_lag,
-            tau_min=0,
-            pc_alpha=pc_alpha,
-            contemp_collider_rule=cfg.contemp_collider_rule,
-            reset_lagged_links=cfg.reset_lagged_links,
+    if isinstance(data_sample, pd.DataFrame):
+        dataframe = pp.DataFrame(
+            data_sample.values,
+            datatime=np.arange(len(data_sample)),
+            var_names=data_sample.columns,
+            data_type=np.zeros_like(data_sample.values)
         )
-        pred = results["p_matrix"]
-        pred = np.swapaxes(pred, 0, 1)
-        # reverse as these are p values.
-        pred = 1 - pred
-        if np.isnan(pred).sum() > 0:
-            print("ISSUE detected, prediction set to 0")
-            pred = np.zeros(pred.shape)
-        instant = pred[:, :, 0]
-        if cfg.get("orient_contemp", True):
-            instant = orient_instantaneous(instant, results["graph"])
-        return pred[:, :, 1:], instant
+    else:
+        dataframe = pp.DataFrame(
+            data_sample.T,
+            datatime=np.arange(data_sample.T.shape[0]),
+            var_names=np.arange(data_sample.T.shape[1]),
+            data_type=np.zeros_like(data_sample.T)
+        )
+
+    pcmci = PCMCI(dataframe=dataframe, cond_ind_test=c_test, verbosity=0)
+
+    # for regression ci we set pc alpha to 0.01 because model selection is not implemented
+    # in tigramite for this ci test (0.01 is the standard value for PCMCI).
+    pc_alpha = 0.01 if "RegressionCI" in cfg.ci_test._target_ else None
+
+    results = pcmci.run_pcmciplus(
+        tau_max=cfg.max_lag,
+        tau_min=0,
+        pc_alpha=pc_alpha,
+        contemp_collider_rule=cfg.contemp_collider_rule,
+        reset_lagged_links=cfg.reset_lagged_links,
+    )
+    pred = results["p_matrix"]
+    pred = np.swapaxes(pred, 0, 1)
+    # reverse as these are p values.
+    pred = 1 - pred
+    instant = pred[:, :, 0]
+    if cfg.get("orient_contemp", True):
+        instant = orient_instantaneous(instant, results["graph"])
+    return pred[:, :, 1:], instant
 
 
-    except Exception as e:
-        print("Error in PCMCI+: ", e)
-        return np.zeros((n_vars, n_vars, cfg.max_lag)), np.zeros((n_vars, n_vars))

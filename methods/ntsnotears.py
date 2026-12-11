@@ -37,36 +37,31 @@ def run_ntsnotears(data_sample, cfg):
     lambda1 = cfg.lambda1 #0.005
     lambda2 = cfg.lambda2 #0.01
 
-    try: # catch internal errors in extreme cases (e.g. very short time series with high lag)
 
-        set_random_seed(seed)
+    set_random_seed(seed)
 
-        variable_names_no_time = [f'X{j}' for j in range(1, N + 1)]
+    variable_names_no_time = [f'X{j}' for j in range(1, N + 1)]
 
-        X = data_sample
-        scaler = preprocessing.StandardScaler().fit(X)
-        normalized_X = scaler.transform(X)
-        # Upstream asserts unit variance after scaling; a constant series breaks it, so warn instead.
-        if not (normalized_X.std(axis=0).round(decimals=3) == 1).all():
-            print("Warning: some normalized features do not have unit variance (constant series?).")
-        # CPU only (as upstream). Do not set CUDA_VISIBLE_DEVICES here: that would
-        # hide the GPU from every other method run in the same process.
-        device = torch.device('cpu')
+    X = data_sample
+    scaler = preprocessing.StandardScaler().fit(X)
+    normalized_X = scaler.transform(X)
+    # Upstream asserts unit variance after scaling; a constant series breaks it, so warn instead.
+    if not (normalized_X.std(axis=0).round(decimals=3) == 1).all():
+        print("Warning: some normalized features do not have unit variance (constant series?).")
+    # CPU only (as upstream). Do not set CUDA_VISIBLE_DEVICES here: that would
+    # hide the GPU from every other method run in the same process.
+    device = torch.device('cpu')
 
-        # eliminates edges smaller than the threshhold
-        # we take all edges and then later use the best threshold to not underestimate method performance
-        w_threshold = 0.0
-        prior_knowledge = None
+    # eliminates edges smaller than the threshhold
+    # we take all edges and then later use the best threshold to not underestimate method performance
+    w_threshold = 0.0
+    prior_knowledge = None
 
-        M = NTS_NOTEARS(dims=[N, 10, 1], bias=True, number_of_lags=max_lag,
-                            prior_knowledge=prior_knowledge, variable_names_no_time=variable_names_no_time)
+    M = NTS_NOTEARS(dims=[N, 10, 1], bias=True, number_of_lags=max_lag,
+                        prior_knowledge=prior_knowledge, variable_names_no_time=variable_names_no_time)
 
-        W_est_full = train_NTS_NOTEARS(M, normalized_X, device=device, lambda1=lambda1, lambda2=lambda2,
-                                        w_threshold=w_threshold, h_tol=h_tol, rho_max=rho_max, verbose=0)
-        # reshape to our standard: effect x cause x lags
-        out =  reshape_adj(W_est_full, N, max_lag)
-        return out[:,:,1:], out[:,:, 0]
-    except Exception as e:
-        print(e)
-        pred = np.zeros((N, N, cfg.max_lag + 1))
-        return pred[:, :, 1:], pred[:, :, 0]
+    W_est_full = train_NTS_NOTEARS(M, normalized_X, device=device, lambda1=lambda1, lambda2=lambda2,
+                                    w_threshold=w_threshold, h_tol=h_tol, rho_max=rho_max, verbose=0)
+    # reshape to our standard: effect x cause x lags
+    out =  reshape_adj(W_est_full, N, max_lag)
+    return out[:,:,1:], out[:,:, 0]

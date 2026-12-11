@@ -22,7 +22,9 @@ The run follows the bridge of ``causal_benchmarks`` (``causal_benchmarks.runs``)
 The same data and method setting land in the same folder. If the predictions of a
 second run differ from the stored ones, the run did not reproduce: the script warns,
 prints the new table and keeps the stored run, unless ``overwrite=true`` (replace it);
-``skip_existing=true`` skips a stored run. A new cd_zoo commit is a new method hash.
+``skip_existing=true`` does not run the method again if the run is stored: its stored
+predictions are scored with the ``scoring`` settings if that table is not stored yet (the
+scoring settings are no part of the folder). A new cd_zoo commit is a new method hash.
 
 What is scored (see the Scoring section of the causal-benchmarks README):
 
@@ -82,8 +84,9 @@ def main(cfg: DictConfig):
     preprocessing = list(OmegaConf.to_container(cfg.preprocessing, resolve=True))
     if cfg.restrict_to_n_steps > 0:               # first, on the data as loaded
         preprocessing.insert(0, {"name": "window", "length": int(cfg.restrict_to_n_steps), "where": "first"})
+    scoring = OmegaConf.to_container(cfg.scoring, resolve=True) or {}
     benchmark = BenchmarkConfig(datasets=[{"name": cfg.dataset, **dataset_kwargs}],
-                                preprocessing=preprocessing).load()
+                                preprocessing=preprocessing, scoring=scoring).load()
 
     # Every dataset needs a ground-truth graph and 2-D (T x N) tabular data: the
     # fingerprint covers all loaded datasets, so none can be left out.
@@ -108,7 +111,16 @@ def main(cfg: DictConfig):
     folder = benchmark.run_dir(cfg.save_path, method, method_hash(method))
     stored = (folder / "run.yaml").exists()
     if stored and cfg.skip_existing:
-        print(f"Already stored, skipped: {folder}")
+        # no new method run; score the stored predictions if this scoring setting is new
+        run = load_run(folder)
+        table = benchmark.score(run.output)
+        if table.attrs["scoring_hash"] not in run.scores:
+            benchmark.save(run.output, cfg.save_path)
+            print(table)
+            print(f"Already stored, not run again; added the table of these scoring settings: {folder}")
+        else:
+            print(run.scores[table.attrs["scoring_hash"]])
+            print(f"Already stored, skipped: {folder}")
         return
 
     # ---- 2. cd_zoo: run the method -> MethodOutput --------------------------- #
@@ -121,7 +133,7 @@ def main(cfg: DictConfig):
     print(f"Method hash: {output.method_hash[:16]}")
 
     # ---- 3. causal_benchmarks: score and store ------------------------------- #
-    # Scoring uses the scorer's own default settings. If the folder holds a run with other
+    # Scored with cfg.scoring (empty: the scorer's defaults). If the folder holds a run with other
     # predictions, the run did not reproduce: the bridge refuses to store it (unless
     # overwrite=true), which is reported as a warning here and the stored run is kept.
     try:
@@ -135,7 +147,7 @@ def main(cfg: DictConfig):
         return
     run = load_run(folder)
     scoring_hash = max(run.record["scoring"], key=lambda h: run.record["scoring"][h]["scored"])
-    print(run.scores[scoring_hash])
+    print(run.scores[scoring_hash])                    # the table just stored
     if failed:
         print(f"WARNING: the method failed on {len(failed)} of {len(benchmark)} datasets "
               f"(scored as all-zero): {failed}")

@@ -49,17 +49,8 @@ def run_avici(data_sample, cfg):
     # cd_zoo convention: ndarray is (vars, obs), DataFrame is (obs, vars).
     X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
 
-    n_vars = X.shape[1]
-    try:
-        model = _get_model(cfg)
-        g_prob = model(x=X)  # [cause, effect], values in [0, 1]
-        pred = np.asarray(g_prob).T  # -> [effect, cause]
-    except Exception as e:
-        print(f"AVICI failed, predicting zeros: {e}")
-        pred = np.zeros((n_vars, n_vars))
-
-    if np.isnan(pred).sum() > 0:
-        print("NAN predicted. replacing with 0")
-        pred = np.zeros(pred.shape)
+    model = _get_model(cfg)
+    g_prob = model(x=X)  # [cause, effect], values in [0, 1]
+    pred = np.asarray(g_prob).T  # -> [effect, cause]
 
     return pred, None  # No lags / no separate instant graph: single summary.

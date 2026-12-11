@@ -22,12 +22,20 @@ preprocessing: []
 # is an error.
 restrict_to_n_steps: -1
 
+# Scoring settings of causal_benchmarks (causal_benchmarks.ScoringConfig); empty = its defaults.
+# Keys: include_diagonal (false), summary_aggregation ("max"), exclude_metrics ([]),
+# exclude_graph_types ([]). Each setting is stored as its own scores_<scoring hash>.csv next
+# to the same predictions, e.g.
+#   +scoring.summary_aggregation=sum  '+scoring.exclude_graph_types=[inst]'
+scoring: {}
+
 # Runs are stored by causal_benchmarks in <save_path>/<data fingerprint>/<method>-<method hash>/
 save_path: "causal_benchmarks_results/"
 # A stored run of the same data and method setting (same cd_zoo commit, config and weights):
 # false = run again, and if the predictions differ from the stored ones warn and keep the
 # stored run; true = replace it.
 overwrite: false
-# true = do not run a method whose run is already stored.
+# true = do not run a method whose run is already stored; its stored predictions are scored
+# with the scoring settings above if that table is not stored yet.
 skip_existing: false
 verbose: 1

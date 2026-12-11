@@ -271,31 +271,23 @@ def run_sdci(data_sample, cfg):
     X = X.astype(np.float32)
     n_vars = X.shape[1]
 
-    try:
-        enc = _get_model(cfg)
-        feats = _to_features(X)  # [80, N, 4]
-        var = torch.from_numpy(feats).permute(1, 0, 2).unsqueeze(0)  # [1, N, 80, 4]
+    enc = _get_model(cfg)
+    feats = _to_features(X)  # [80, N, 4]
+    var = torch.from_numpy(feats).permute(1, 0, 2).unsqueeze(0)  # [1, N, 80, 4]
 
-        rel_rec, rel_send = create_rel_rec_send(n_vars)
+    rel_rec, rel_send = create_rel_rec_send(n_vars)
 
-        with torch.no_grad():
-            logits = enc(var, rel_rec, rel_send)  # [1, E, n_states, n_edge_types]
-            prob = my_softmax(logits, -1)          # softmax over edge types
-            # P(edge exists) per state, then aggregate over states (max)
-            edge_prob = prob[..., 1].max(dim=-1)[0].squeeze(0)  # [E]
+    with torch.no_grad():
+        logits = enc(var, rel_rec, rel_send)  # [1, E, n_states, n_edge_types]
+        prob = my_softmax(logits, -1)          # softmax over edge types
+        # P(edge exists) per state, then aggregate over states (max)
+        edge_prob = prob[..., 1].max(dim=-1)[0].squeeze(0)  # [E]
 
-        # Map directed edges back to an [effect, cause] adjacency matrix.
-        off_diag = np.ones((n_vars, n_vars)) - np.eye(n_vars)
-        receivers, senders = np.where(off_diag)  # receiver=effect, sender=cause
-        pred = np.zeros((n_vars, n_vars), dtype=np.float32)
-        pred[receivers, senders] = edge_prob.numpy()
+    # Map directed edges back to an [effect, cause] adjacency matrix.
+    off_diag = np.ones((n_vars, n_vars)) - np.eye(n_vars)
+    receivers, senders = np.where(off_diag)  # receiver=effect, sender=cause
+    pred = np.zeros((n_vars, n_vars), dtype=np.float32)
+    pred[receivers, senders] = edge_prob.numpy()
 
-    except Exception as e:
-        print(f"SDCI failed, predicting zeros: {e}")
-        pred = np.zeros((n_vars, n_vars))
-
-    if np.isnan(pred).sum() > 0:
-        print("NAN predicted by SDCI. replacing with 0")
-        pred = np.zeros((n_vars, n_vars))
 
     return pred, None  # Summary graph only; no lags / no instant channel.

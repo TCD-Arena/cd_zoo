@@ -157,15 +157,6 @@ def run_causcale(data_sample, cfg):
     ``(pred, None)`` with ``pred[effect, cause]`` the edge probabilities.
     """
     X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
-    n_vars = X.shape[1]
-    try:
-        pred = causcale_probabilities(X, cfg).T  # -> [effect, cause]
-    except Exception as e:
-        print(f"CauScale failed, predicting zeros: {e}")
-        pred = np.zeros((n_vars, n_vars))
-
-    if np.isnan(pred).sum() > 0:
-        print("NAN predicted. replacing with 0")
-        pred = np.zeros(pred.shape)
+    pred = causcale_probabilities(X, cfg).T  # -> [effect, cause]
 
     return pred, None

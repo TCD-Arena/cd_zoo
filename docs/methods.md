@@ -240,7 +240,7 @@ $$ f(\mathbf{X}_{t-p:t}) \rightarrow \mathbf{A} \in [0,1]^{d \times d} $$
 
 **Weights**: both pretrained checkpoints (5 variables, 3 lags) are downloaded on first use from the
 `CausalRivers/experiments` release (`cp_models.zip`, 67 MB; checked against SHA-256) into
-`methods/cp_models/pretrained_weights/`. Series with more than 5 variables get a zero prediction.
+`methods/cp_models/pretrained_weights/`. Series with more than 5 variables raise an error (a failed sample in a benchmark run).
 
 
 **HPS**: 

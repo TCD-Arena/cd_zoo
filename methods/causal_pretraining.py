@@ -71,10 +71,8 @@ def run_causal_pretraining(X,cfg):
         X = pd.DataFrame(X.T)
     n_vars = X.shape[1]
 
-    # Wrapper to catch this case as it isnt possible as of right now.
     if n_vars > 5:
-        print("RETURN NULL MODEL as we have more than 5 variables")
-        return np.zeros((n_vars, n_vars, 3)), None
+        raise ValueError(f"the pretrained CP models take at most 5 variables, got {n_vars}")
 
     # Trained with min-max normalization per variable
     X = (X - X.min()) / (X.max() - X.min())
@@ -93,10 +91,6 @@ def run_causal_pretraining(X,cfg):
     for x in range(0,corr.shape[0], cfg.batch_size):
         batch = (sample_prep[x:x+cfg.batch_size], corr[x:x+cfg.batch_size])
         output = torch.sigmoid(M(batch)).to("cpu").detach().numpy()
-        # Sometimes this is an issue as with constant values this can produce overflow. catch this here.
-        if np.isnan(output).sum() > 0:
-            print("ISSUE, divergence of output? Possible but should be rare!")
-            output = np.zeros(output.shape)
         pred.append(output)
     pred = np.concatenate(pred,axis=0)
     # fewer than 5 variables were padded with noise columns: keep the real ones

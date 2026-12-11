@@ -67,23 +67,14 @@ def run_tabcausal(data_sample, cfg):
     X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
     X = np.ascontiguousarray(X, dtype=np.float32)
 
-    n_vars = X.shape[1]
-    try:
-        model = _get_model(cfg)
-        # Build two-channel input [observations, variables, 2]: value + 0
-        # intervention flag (purely observational data).
-        x_in = np.stack([X, np.zeros_like(X)], axis=-1)
-        probs = model.predict_proba(x_in)  # [cause, effect], in [0, 1]
-        probs = np.asarray(probs)
-        if probs.ndim == 3:  # batched -> take single example
-            probs = probs[0]
-        pred = probs.T  # -> [effect, cause]
-    except Exception as e:
-        print(f"TabCausal failed, predicting zeros: {e}")
-        pred = np.zeros((n_vars, n_vars))
-
-    if np.isnan(pred).sum() > 0:
-        print("NAN predicted. replacing with 0")
-        pred = np.zeros(pred.shape)
+    model = _get_model(cfg)
+    # Build two-channel input [observations, variables, 2]: value + 0
+    # intervention flag (purely observational data).
+    x_in = np.stack([X, np.zeros_like(X)], axis=-1)
+    probs = model.predict_proba(x_in)  # [cause, effect], in [0, 1]
+    probs = np.asarray(probs)
+    if probs.ndim == 3:  # batched -> take single example
+        probs = probs[0]
+    pred = probs.T  # -> [effect, cause]
 
     return pred, None  # No lags / no separate instant graph: single summary.

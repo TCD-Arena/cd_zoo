@@ -117,6 +117,20 @@ def test_other_method_settings_and_preprocessing_are_other_runs(tmp_path):
     assert len(fourth) == 1
 
 
+def test_scoring_settings_add_a_table_to_the_stored_run(tmp_path):
+    def call(*overrides):
+        return _call(tmp_path, "run_methods_on_causal_benchmarks.py", f"save_path={tmp_path}/out",
+                     "method=var", "dataset=lorenz96", *overrides)
+
+    call()
+    out = call("skip_existing=true", "+scoring.summary_aggregation=mean")   # not run again, scored again
+    assert "added the table of these scoring settings" in out
+    (folder,) = [p.parent for p in (tmp_path / "out").rglob("run.yaml")]
+    run = load_run(folder)
+    assert sorted(t.attrs["scoring"]["summary_aggregation"] for t in run.scores.values()) == ["max", "mean"]
+    assert "Already stored, skipped" in call("skip_existing=true", "+scoring.summary_aggregation=mean")
+
+
 def test_domain_mismatch_is_reported(tmp_path):
     _table, out, _ = _run(tmp_path, "method=lingam", "dataset=lorenz96")
     assert "WARNING" in out and "i.i.d." in out

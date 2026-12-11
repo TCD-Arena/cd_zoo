@@ -50,48 +50,39 @@ def run_lpcmci(data_sample, cfg):
     """
     c_test = instantiate(cfg.ci_test)
 
-    try:
-        if isinstance(data_sample, pd.DataFrame):
-            dataframe = pp.DataFrame(
-                data_sample.values,
-                datatime=np.arange(len(data_sample)),
-                var_names=data_sample.columns,
-                data_type=np.zeros_like(data_sample.values),
-            )
-        else:
-            dataframe = pp.DataFrame(
-                data_sample.T,
-                datatime=np.arange(data_sample.T.shape[0]),
-                var_names=np.arange(data_sample.T.shape[1]),
-                data_type=np.zeros_like(data_sample.T),
-            )
-
-        lpcmci = LPCMCI(dataframe=dataframe, cond_ind_test=c_test, verbosity=0)
-
-        # for regression-based CI tests, pc_alpha model selection is not
-        # implemented in tigramite; fall back to a standard value.
-        pc_alpha = 0.01 if "RegressionCI" in cfg.ci_test._target_ else cfg.pc_alpha
-
-        results = lpcmci.run_lpcmci(
-            tau_max=cfg.max_lag,
-            tau_min=0,
-            pc_alpha=pc_alpha,
+    if isinstance(data_sample, pd.DataFrame):
+        dataframe = pp.DataFrame(
+            data_sample.values,
+            datatime=np.arange(len(data_sample)),
+            var_names=data_sample.columns,
+            data_type=np.zeros_like(data_sample.values),
+        )
+    else:
+        dataframe = pp.DataFrame(
+            data_sample.T,
+            datatime=np.arange(data_sample.T.shape[0]),
+            var_names=np.arange(data_sample.T.shape[1]),
+            data_type=np.zeros_like(data_sample.T),
         )
 
-        pred = lpcmci.pval_max_matrix  # (N, N, tau_max+1)
-        pred = np.swapaxes(pred, 0, 1)  # -> [effect, cause, lag]
-        # reverse as these are p values (low p = strong link)
-        pred = 1 - pred
-        if np.isnan(pred).sum() > 0:
-            print("ISSUE detected, prediction set to 0")
-            pred = np.zeros(pred.shape)
-        instant = pred[:, :, 0]
-        if cfg.get("orient_contemp", True):
-            instant = orient_instantaneous(instant, results["graph"])
-        return pred[:, :, 1:], instant
+    lpcmci = LPCMCI(dataframe=dataframe, cond_ind_test=c_test, verbosity=0)
 
-    except Exception as e:
-        print("Error in LPCMCI: ", e)
-        n = data_sample.shape[1] if isinstance(data_sample, pd.DataFrame) else data_sample.shape[0]
-        zero_pred = np.zeros((n, n, cfg.max_lag))
-        return zero_pred, np.zeros((n, n))
+    # for regression-based CI tests, pc_alpha model selection is not
+    # implemented in tigramite; fall back to a standard value.
+    pc_alpha = 0.01 if "RegressionCI" in cfg.ci_test._target_ else cfg.pc_alpha
+
+    results = lpcmci.run_lpcmci(
+        tau_max=cfg.max_lag,
+        tau_min=0,
+        pc_alpha=pc_alpha,
+    )
+
+    pred = lpcmci.pval_max_matrix  # (N, N, tau_max+1)
+    pred = np.swapaxes(pred, 0, 1)  # -> [effect, cause, lag]
+    # reverse as these are p values (low p = strong link)
+    pred = 1 - pred
+    instant = pred[:, :, 0]
+    if cfg.get("orient_contemp", True):
+        instant = orient_instantaneous(instant, results["graph"])
+    return pred[:, :, 1:], instant
+

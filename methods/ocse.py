@@ -62,40 +62,32 @@ def run_ocse(data_sample, cfg):
     alpha_forward = getattr(cfg, "alpha_forward", 0.05)
     alpha_backward = getattr(cfg, "alpha_backward", 0.05)
 
-    try:
-        G = discover_network(
-            df,
-            method=method,
-            information=information,
-            max_lag=max_lag,
-            alpha_forward=alpha_forward,
-            alpha_backward=alpha_backward,
-            n_shuffles=n_shuffles,
-            n_jobs=1,
-        )
+    G = discover_network(
+        df,
+        method=method,
+        information=information,
+        max_lag=max_lag,
+        alpha_forward=alpha_forward,
+        alpha_backward=alpha_backward,
+        n_shuffles=n_shuffles,
+        n_jobs=1,
+    )
 
-        # Build [effect, cause, lag] score matrix, scored by CMI.
-        pred = np.zeros((n_vars, n_vars, max_lag + 1))
-        # Map node labels to integer indices.
-        node_list = list(df.columns) if hasattr(df, "columns") else list(range(n_vars))
-        node_to_idx = {node: i for i, node in enumerate(node_list)}
+    # Build [effect, cause, lag] score matrix, scored by CMI.
+    pred = np.zeros((n_vars, n_vars, max_lag + 1))
+    # Map node labels to integer indices.
+    node_list = list(df.columns) if hasattr(df, "columns") else list(range(n_vars))
+    node_to_idx = {node: i for i, node in enumerate(node_list)}
 
-        for u, v, data in G.edges(data=True):
-            cause = node_to_idx.get(u)
-            effect = node_to_idx.get(v)
-            lag = int(data.get("lag", 0))
-            cmi = float(data.get("cmi", 0.0))
-            if cause is None or effect is None:
-                continue
-            if lag > max_lag:
-                lag = max_lag
-            pred[effect, cause, lag] = max(pred[effect, cause, lag], cmi)
-    except Exception as e:
-        print(f"oCSE failed, predicting zeros: {e}")
-        pred = np.zeros((n_vars, n_vars, max_lag + 1))
-
-    if np.isnan(pred).sum() > 0:
-        print("NAN predicted. replacing with 0")
-        pred = np.zeros(pred.shape)
+    for u, v, data in G.edges(data=True):
+        cause = node_to_idx.get(u)
+        effect = node_to_idx.get(v)
+        lag = int(data.get("lag", 0))
+        cmi = float(data.get("cmi", 0.0))
+        if cause is None or effect is None:
+            continue
+        if lag > max_lag:
+            lag = max_lag
+        pred[effect, cause, lag] = max(pred[effect, cause, lag], cmi)
 
     return pred[:, :, 1:], pred[:, :, 0]

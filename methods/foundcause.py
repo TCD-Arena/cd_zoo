@@ -101,16 +101,7 @@ def run_foundcause(data_sample, cfg):
     ``(pred, None)`` with ``pred[effect, cause]`` the edge probabilities.
     """
     X = data_sample.T if isinstance(data_sample, np.ndarray) else data_sample.values
-    n_vars = X.shape[1]
-    try:
-        probs = np.asarray(foundcause_predict(X, cfg)["probabilities"])  # [cause, effect]
-        pred = probs.T
-    except Exception as e:
-        print(f"FoundCause failed, predicting zeros: {e}")
-        pred = np.zeros((n_vars, n_vars))
-
-    if np.isnan(pred).sum() > 0:
-        print("NAN predicted. replacing with 0")
-        pred = np.zeros(pred.shape)
+    probs = np.asarray(foundcause_predict(X, cfg)["probabilities"])  # [cause, effect]
+    pred = probs.T
 
     return pred, None

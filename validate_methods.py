@@ -28,7 +28,7 @@ noise type is reported as INFO (``orientation_alt``).
 Checks (off-diagonal entries only; labels in cd_zoo's [effect, cause] order)
 ------
 contract     output shapes, finite values, no wrapper error message
-nonzero      prediction is not identically zero (wrappers predict zeros on error)
+nonzero      prediction is not identically zero
 summary      AUROC of the summary graph (max over lags) >= threshold
 orientation  summary AUROC minus AUROC of the transposed prediction >= margin
 orientation_alt  (i.i.d., INFO) the same under the other non-Gaussian noise type
@@ -256,7 +256,8 @@ def method_cfg(name, spec=None):
 
 
 def run(fn, cfg, X):
-    """Run on a (T, n) DataFrame; capture stdout to detect swallowed errors."""
+    """Run on a (T, n) DataFrame; capture stdout to detect reported problems. A wrapper that
+    fails raises; validate_method() then reports the method as crashed."""
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         lagged, instant = fn(pd.DataFrame(X), cfg)
@@ -552,7 +553,7 @@ def main():
         try:
             dt = validate_method(name, SPECS[name], args.reps, rep)
             print(f"[{name}] done in {dt:.1f}s", flush=True)
-        except Exception as e:  # import errors, crashes outside the wrapper's own try/except
+        except Exception as e:  # import errors and errors raised by the wrapper
             rep.add(name, "all", "contract", "", "", False, f"crashed: {type(e).__name__}: {e}")
             print(f"[{name}] crashed: {type(e).__name__}: {e}", flush=True)
 

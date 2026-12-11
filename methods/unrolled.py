@@ -89,15 +89,7 @@ def run_unrolled(data_sample, cfg):
         W = (W - W.mean(0)) / (W.std(0) + 1e-8)
 
     fn, base_cfg = _base_method(cfg)
-    try:
-        big, _ = fn(W.T, base_cfg)                         # (vars, obs) ndarray
-        lagged, instant = fold(big, n_vars, L)
-    except Exception as e:
-        print(f"unrolled({cfg.base}) failed, predicting zeros: {e}")
-        lagged, instant = np.zeros((n_vars, n_vars, L)), np.zeros((n_vars, n_vars))
-
-    if np.isnan(lagged).any() or np.isnan(instant).any():
-        print(f"NAN predicted by unrolled({cfg.base}). replacing with 0")
-        lagged, instant = np.nan_to_num(lagged), np.nan_to_num(instant)
+    big, _ = fn(W.T, base_cfg)                         # (vars, obs) ndarray
+    lagged, instant = fold(big, n_vars, L)
 
     return lagged, (instant if cfg.get("instantaneous", True) else None)
